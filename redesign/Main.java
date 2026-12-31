@@ -100,7 +100,8 @@ public class Main extends Activity {
         TextView logo=text("SO2",24,CYAN,true); header.addView(logo,lp(-2,42));
         TextView name=text("  ANALIZ",18,WHITE,true); header.addView(name);
         View spacer=new View(this); header.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
-        TextView live=text("●  LOCAL DATA",10,MUTED,true); header.addView(live);\n        TextView settings=text("  ⚙",22,CYAN,true); header.addView(settings); settings.setOnClickListener(v->openSettings());
+        TextView live=text("●  LOCAL DATA",10,MUTED,true); header.addView(live);
+        TextView settings=text("  ⚙",22,CYAN,true); header.addView(settings); settings.setOnClickListener(v->openSettings());
         root.addView(header);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         body=column(); pad(body,18,8,18,22); scroll.addView(body);
