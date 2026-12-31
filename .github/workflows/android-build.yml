@@ -81,8 +81,8 @@ jobs:
               s = s.replace(old_color, new_color)
           s = s.replace('manualTitle, now, low, run}) add(box, v);', '}) add(box, v);')
           # Give the app chrome a consistent dark system-bar treatment.
-          s = s.replace('        setContentView(scroll);',
-                        '        getWindow().setStatusBarColor(0xFF070A14);\\n        getWindow().setNavigationBarColor(0xFF070A14);\\n        setContentView(scroll);', 1)
+          lines = ["        getWindow().setStatusBarColor(0xFF070A14);", "        getWindow().setNavigationBarColor(0xFF070A14);", "        setContentView(scroll);"]
+          s = s.replace('        setContentView(scroll);', chr(10).join(lines), 1)
           p.write_text(s, encoding='utf-8')
           PY
           cat > gradle.properties <<'EOF'
