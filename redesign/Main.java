@@ -309,6 +309,7 @@ public class Main extends Activity {
         if(candidates.isEmpty() && prices.isEmpty()){
             toast("Текст не найден. Попробуй скриншот с названием предмета и ценой."); return;
         }
+        tab=1; render();
         final String[] choices=candidates.toArray(new String[0]);
         Runnable applyFirst=()->{
             if(!candidates.isEmpty()){
@@ -331,7 +332,6 @@ public class Main extends Activity {
                     toast("Название и цена распознаны — проверь поля");
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
-        tab=1; render();
         if(!candidates.isEmpty() && skinField!=null)skinField.setText(candidates.get(0));
         if(!prices.isEmpty() && priceField!=null){Double v=firstPrice(prices);if(v!=null&&v>0)priceField.setText(fmt(v));}
         TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()+" строк с цифрами. Проверь распознанные поля перед сохранением.",11,MUTED,false);
