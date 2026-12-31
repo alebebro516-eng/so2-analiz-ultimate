@@ -1,0 +1,22 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'so2.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'so2.app'
+        minSdk 23
+        targetSdk 34
+        versionCode 8
+        versionName '1.0.1-ultimate-alpha'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
