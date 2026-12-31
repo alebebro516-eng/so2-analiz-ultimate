@@ -150,6 +150,7 @@ public class Main extends Activity {
         body.addView(hero,lp(-1,-2)); gap(body,16);
         rowMetric("В ИЗБРАННОМ",String.valueOf(readArray("watchlist").length()),PURPLE,
                   "В ПОРТФЕЛЕ",String.valueOf(readArray("portfolio").length()),CYAN);
+        agentCard();
         heading("QUICK ACCESS","Последние действия","Твои локальные записи на этом устройстве.");
         if(readArray("watchlist").length()==0){
             empty("Пока список пуст","Добавь скин в анализе — он появится здесь.");
@@ -157,6 +158,24 @@ public class Main extends Activity {
             JSONArray a=readArray("watchlist");
             for(int i=Math.max(0,a.length()-3);i<a.length();i++){JSONObject o=a.optJSONObject(i); if(o!=null) itemCard(o,false);}
         }
+    }
+    private void agentCard(){
+        LinearLayout c=column(); c.setBackground(bg(0xFF111D30,0xFF42617F,18)); pad(c,16,15,16,15);
+        LinearLayout top=row(); top.addView(text("SO2 COPILOT",10,CYAN,true));
+        View sp=new View(this); top.addView(sp,new LinearLayout.LayoutParams(0,1,1)); top.addView(text("LOCAL AI",9,PURPLE,true)); c.addView(top); gap(c,9);
+        c.addView(text("Персональный аналитик портфеля",17,WHITE,true)); gap(c,6);
+        c.addView(text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),12,MUTED,false)); gap(c,10);
+        java.util.ArrayList<String> insights=So2Agent.insights(readArray("portfolio"),readArray("watchlist"));
+        for(int i=0;i<Math.min(2,insights.size());i++){c.addView(text("• "+insights.get(i),11,i==0?WHITE:MUTED,false));gap(c,5);}
+        button(c,"ОБСУДИТЬ С АГЕНТОМ  →",PURPLE,()->openAgentDialog()); body.addView(c,lp(-1,-2)); gap(body,16);
+    }
+    private void openAgentDialog(){
+        LinearLayout panel=column(); pad(panel,18,8,18,4);
+        panel.addView(text("Я анализирую только сохранённые в приложении цены. Реальные котировки и будущую доходность не угадываю.",12,MUTED,false)); gap(panel,10);
+        EditText question=new EditText(this); question.setSingleLine(false); question.setMinLines(2); question.setTextColor(WHITE); question.setHintTextColor(MUTED); question.setHint("Например: что происходит с моим портфелем?"); question.setBackground(bg(PANEL2,0xFF2A3B56,12)); pad(question,12,8,12,8); panel.addView(question,lp(-1,-2)); gap(panel,10);
+        TextView answer=text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),13,WHITE,false); answer.setBackground(bg(PANEL,0xFF25334B,12)); pad(answer,12,12,12,12); panel.addView(answer,lp(-1,-2));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SO2 Copilot").setView(panel).setNegativeButton("Закрыть",null).setPositiveButton("Спросить",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String q=question.getText().toString().trim(); if(q.isEmpty()){question.setError("Напиши вопрос");return;} answer.setText(So2Agent.answer(q,readArray("portfolio"),readArray("watchlist")));})); dialog.show();
     }
     private void rowMetric(String a,String av,int ac,String b,String bv,int bc){
         LinearLayout r=row(); metric(r,a,av,ac); View sp=new View(this); r.addView(sp,new LinearLayout.LayoutParams(0,1,1)); metric(r,b,bv,bc); body.addView(r); gap(body,16);
