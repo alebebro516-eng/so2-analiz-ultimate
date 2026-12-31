@@ -152,10 +152,17 @@ public class Main extends Activity {
         int[] days={1,3,7,14,30}; int selected=2, saved=prefs.getInt("stale_days",7);
         for(int i=0;i<days.length;i++)if(days[i]==saved)selected=i;
         stale.setSelection(selected); panel.addView(stale,lp(-1,48)); gap(panel,12);
-        panel.addView(text("Порог применяется к предупреждениям Copilot и проверке актуальности. Данные остаются на устройстве.",11,MUTED,false));
+        panel.addView(text("За сколько процентов до цели предупреждать о приближении?",12,WHITE,false)); gap(panel,6);
+        Spinner near=new Spinner(this);
+        String[] nearChoices={"3%","5%","10%","15%"};
+        near.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,nearChoices));
+        int[] nearValues={3,5,10,15}; int nearSelected=1, nearSaved=prefs.getInt("near_target_percent",5);
+        for(int i=0;i<nearValues.length;i++)if(nearValues[i]==nearSaved)nearSelected=i;
+        near.setSelection(nearSelected); panel.addView(near,lp(-1,48)); gap(panel,12);
+        panel.addView(text("Пороги применяются к предупреждениям Copilot. Данные и настройки остаются на устройстве.",11,MUTED,false));
         new AlertDialog.Builder(this).setTitle("SO2 • Настройки").setView(panel)
             .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{
-                prefs.edit().putInt("stale_days",days[stale.getSelectedItemPosition()]).apply();
+                prefs.edit().putInt("stale_days",days[stale.getSelectedItemPosition()]).putInt("near_target_percent",nearValues[near.getSelectedItemPosition()]).apply();
                 render(); toast("Настройки сохранены");
             }).show();
     }
@@ -184,7 +191,7 @@ public class Main extends Activity {
         View sp=new View(this); top.addView(sp,new LinearLayout.LayoutParams(0,1,1)); top.addView(text("LOCAL AI",9,PURPLE,true)); c.addView(top); gap(c,9);
         c.addView(text("Персональный аналитик портфеля",17,WHITE,true)); gap(c,6);
         c.addView(text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),12,MUTED,false)); gap(c,10);
-        java.util.ArrayList<String> insights=So2Agent.insights(readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7));
+        java.util.ArrayList<String> insights=So2Agent.insights(readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),prefs.getInt("near_target_percent",5));
         for(int i=0;i<Math.min(2,insights.size());i++){c.addView(text("• "+insights.get(i),11,i==0?WHITE:MUTED,false));gap(c,5);}
         button(c,"ОБСУДИТЬ С АГЕНТОМ  →",PURPLE,()->openAgentDialog()); body.addView(c,lp(-1,-2)); gap(body,16);
     }
