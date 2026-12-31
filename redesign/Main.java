@@ -343,6 +343,53 @@ public class Main extends Activity {
             startActivityForResult(intent,EXPORT_PORTFOLIO);
         }catch(Exception e){pendingExport=null;toast("Не удалось открыть сохранение файла");}
     }
+    private String pendingBackup;
+    private void exportBackup(){
+        try{
+            JSONObject root=new JSONObject(); root.put("format","so2-analiz-backup"); root.put("version",1);
+            root.put("created",System.currentTimeMillis());
+            JSONObject data=new JSONObject();
+            java.util.Map<String,?> all=prefs.getAll();
+            for(String key:all.keySet()){
+                Object value=all.get(key);
+                if(value instanceof String || value instanceof Boolean || value instanceof Integer || value instanceof Long || value instanceof Float)
+                    data.put(key,value);
+            }
+            root.put("data",data);
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE,"so2-analiz-backup.json");
+            pendingBackup=root.toString(2); startActivityForResult(i,EXPORT_BACKUP);
+        }catch(Exception e){pendingBackup=null;toast("Не удалось подготовить копию");}
+    }
+    private void importBackup(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        try{startActivityForResult(i,IMPORT_BACKUP);}catch(Exception e){toast("Не удалось открыть выбор файла");}
+    }
+    private void restoreBackup(Uri uri){
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            if(in==null)throw new IllegalStateException("Файл недоступен");
+            java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+            byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1){if(bytes.size()+n>5*1024*1024)throw new IllegalArgumentException("Файл слишком большой");bytes.write(buf,0,n);}
+            JSONObject root=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+            if(!"so2-analiz-backup".equals(root.optString("format")) || root.optInt("version")!=1)throw new IllegalArgumentException("Неподдерживаемый формат копии");
+            JSONObject data=root.optJSONObject("data"); if(data==null)throw new IllegalArgumentException("В копии нет данных");
+            JSONArray portfolio=new JSONArray(data.optString("portfolio","[]"));
+            JSONArray watchlist=new JSONArray(data.optString("watchlist","[]"));
+            SharedPreferences.Editor edit=prefs.edit(); edit.clear();
+            java.util.Iterator<String> keys=data.keys();
+            while(keys.hasNext()){
+                String key=keys.next(); Object value=data.opt(key);
+                if(value instanceof String)edit.putString(key,(String)value);
+                else if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
+                else if(value instanceof Integer)edit.putInt(key,(Integer)value);
+                else if(value instanceof Long)edit.putLong(key,(Long)value);
+                else if(value instanceof Double)edit.putFloat(key,((Double)value).floatValue());
+            }
+            edit.apply(); restoreSession(); render();
+            toast("Копия восстановлена: "+portfolio.length()+" активов, "+watchlist.length()+" избранных");
+        }catch(Exception e){toast("Не удалось восстановить: "+e.getMessage());}
+    }
     private String pendingExport;
     private String csvCell(String value){
         if(value==null)return "";
