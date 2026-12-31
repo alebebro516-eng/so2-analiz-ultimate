@@ -335,9 +335,8 @@ public class Main extends Activity {
     private String pendingExport;
     private String csvCell(String value){
         if(value==null)return "";
-        return "\\""+value.replace("\\"","\\"\\\"")+"\\"";
+        return "\\"" + value.replace("\\"", "\\"\\"") + "\\"";
     }
-
     private void pickScreenshot(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
         try{startActivityForResult(i,PICK_SCREENSHOT);}catch(Exception e){toast("Не удалось открыть галерею");}
