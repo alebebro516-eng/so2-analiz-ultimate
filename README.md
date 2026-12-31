@@ -16,3 +16,5 @@ Requires JDK 17, Android SDK Platform 35, Build Tools 35.0.0 and Gradle 8.7. Run
 GitHub Actions runs unit tests and assembles a debug APK on pushes to main/master. Download artifact `so2-analiz-ultimate-debug-apk` from the workflow run.
 
 Forecasts and risk/confidence values are heuristic scenario indicators, not calibrated probabilities or guarantees. CSV observations are not necessarily daily.
+
+<!-- OCR integration diagnostics enabled in the Android build workflow. -->
