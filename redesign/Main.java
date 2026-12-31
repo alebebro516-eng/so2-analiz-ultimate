@@ -297,7 +297,7 @@ public class Main extends Activity {
     }
     private void savePortfolio(String name,double price,double buy,double qty,double target){
         if(buy<=0||qty<=0){toast("Для портфеля укажи цену покупки и количество");return;}
-        try{JSONArray a=readArray("portfolio");removeFrom(a,name);JSONObject o=new JSONObject();o.put("name",name);o.put("price",price);o.put("buy",buy);o.put("qty",qty);o.put("target",target);a.put(o);saveArray("portfolio",a);toast("Добавлено в портфель");}
+        try{JSONArray a=readArray("portfolio");removeFrom(a,name);JSONObject o=new JSONObject();o.put("name",name);o.put("price",price);o.put("buy",buy);o.put("qty",qty);o.put("target",target);o.put("updated",System.currentTimeMillis());a.put(o);saveArray("portfolio",a);toast("Добавлено в портфель");}
         catch(Exception e){toast("Не удалось сохранить");}
     }
     private void removeItem(String key,String name){JSONArray a=readArray(key);removeFrom(a,name);saveArray(key,a);toast("Удалено");}
@@ -376,6 +376,13 @@ public class Main extends Activity {
             JSONObject data=root.optJSONObject("data"); if(data==null)throw new IllegalArgumentException("В копии нет данных");
             JSONArray portfolio=new JSONArray(data.optString("portfolio","[]"));
             JSONArray watchlist=new JSONArray(data.optString("watchlist","[]"));
+            validateBackupItems(portfolio,true); validateBackupItems(watchlist,false);
+            java.util.Iterator<String> checkKeys=data.keys();
+            while(checkKeys.hasNext()){
+                String key=checkKeys.next(); Object value=data.opt(key);
+                if(!(value instanceof String || value instanceof Boolean || value instanceof Integer || value instanceof Long || value instanceof Double || value instanceof Float))
+                    throw new IllegalArgumentException("Некорректное поле: "+key);
+            }
             SharedPreferences.Editor edit=prefs.edit(); edit.clear();
             java.util.Iterator<String> keys=data.keys();
             while(keys.hasNext()){
@@ -389,6 +396,17 @@ public class Main extends Activity {
             edit.apply(); restoreSession(); render();
             toast("Копия восстановлена: "+portfolio.length()+" активов, "+watchlist.length()+" избранных");
         }catch(Exception e){toast("Не удалось восстановить: "+e.getMessage());}
+    }
+    private void validateBackupItems(JSONArray items,boolean portfolioMode){
+        if(items.length()>1000)throw new IllegalArgumentException("Слишком много записей");
+        for(int i=0;i<items.length();i++){
+            JSONObject o=items.optJSONObject(i);
+            if(o==null || o.optString("name","").trim().isEmpty())throw new IllegalArgumentException("Некорректная запись №"+(i+1));
+            double price=o.optDouble("price",0), buy=o.optDouble("buy",0), qty=o.optDouble("qty",1), target=o.optDouble("target",0);
+            if(!Double.isFinite(price)||!Double.isFinite(buy)||!Double.isFinite(qty)||!Double.isFinite(target)||price<0||buy<0||qty<=0||target<0)
+                throw new IllegalArgumentException("Некорректные числа в записи №"+(i+1));
+            if(portfolioMode && buy<=0)throw new IllegalArgumentException("У позиции нет цены покупки");
+        }
     }
     private String pendingExport;
     private String csvCell(String value){
@@ -474,7 +492,6 @@ public class Main extends Activity {
             }
         }
         lastOcrPrices = graph!=null && graph.length>1 ? graph : null;
-        lastSkin="";
         if(candidates.isEmpty() && prices.isEmpty() && lastOcrPrices==null){
             toast("Не удалось распознать данные. Попробуй более чёткий скриншот."); return;
         }
