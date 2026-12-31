@@ -18,3 +18,5 @@ GitHub Actions runs unit tests and assembles a debug APK on pushes to main/maste
 Forecasts and risk/confidence values are heuristic scenario indicators, not calibrated probabilities or guarantees. CSV observations are not necessarily daily.
 
 <!-- OCR integration diagnostics enabled in the Android build workflow. -->
+
+<!-- Capture legacy screenshot workflow for UI reintegration. -->
