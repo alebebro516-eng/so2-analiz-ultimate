@@ -49,9 +49,10 @@ jobs:
       - name: Install redesigned SO2 Analiz interface and brand icon
         shell: bash
         run: |
-          mkdir -p app/src/main/java/so2/app app/src/main/res/drawable
+          mkdir -p app/src/main/java/so2/app app/src/main/res/drawable app/src/main/res/drawable-nodpi
           cp redesign/Main.java app/src/main/java/so2/app/Main.java
           cp redesign/ic_launcher.xml app/src/main/res/drawable/ic_launcher.xml
+          cp redesign/ic_launcher_photo.jpg app/src/main/res/drawable-nodpi/ic_launcher_photo.jpg
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -83,7 +84,7 @@ jobs:
         run: |
           grep -q "com.google.mlkit:text-recognition:16.0.1" app/build.gradle
           grep -q "so2.app.Chart.auto" app/src/main/java/so2/app/Main.java
-          test -s app/src/main/res/drawable/ic_launcher.xml
+          test -s app/src/main/res/drawable-nodpi/ic_launcher_photo.jpg
           grep -q 'setContentView(root)' app/src/main/java/so2/app/Main.java
       - uses: actions/setup-java@v4
         with:
