@@ -73,9 +73,9 @@ jobs:
           dep="implementation 'com.google.mlkit:text-recognition:16.0.1'"
           if dep not in s:
               if 'dependencies {' in s:
-                  s=s.replace('dependencies {', 'dependencies {\\n    '+dep, 1)
+                  s=s.replace('dependencies {', 'dependencies {\n    '+dep, 1)
               else:
-                  s += "\\ndependencies {\\n    "+dep+"\\n}\\n"
+                  s += "\ndependencies {\n    "+dep+"\n}\n"
           p.write_text(s, encoding='utf-8')
           PY
       - uses: actions/setup-java@v4
