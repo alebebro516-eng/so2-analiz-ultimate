@@ -45,6 +45,22 @@ public final class BackupCrypto {
         return cipher.doFinal(encrypted);
     }
 
+    public static String toHex(byte[] bytes) {
+        char[] out=new char[bytes.length*2]; char[] digits="0123456789abcdef".toCharArray();
+        for(int i=0;i<bytes.length;i++){int v=bytes[i]&255;out[i*2]=digits[v>>>4];out[i*2+1]=digits[v&15];}
+        return new String(out);
+    }
+    public static byte[] fromHex(String value) throws GeneralSecurityException {
+        if(value==null||value.length()<2||value.length()%2!=0||value.length()>12*1024*1024)throw new GeneralSecurityException("Invalid encrypted backup data");
+        byte[] out=new byte[value.length()/2];
+        for(int i=0;i<out.length;i++){
+            int hi=Character.digit(value.charAt(i*2),16),lo=Character.digit(value.charAt(i*2+1),16);
+            if(hi<0||lo<0)throw new GeneralSecurityException("Invalid encrypted backup data");
+            out[i]=(byte)((hi<<4)|lo);
+        }
+        return out;
+    }
+
     private static SecretKey derive(char[] password,byte[] salt) throws GeneralSecurityException {
         PBEKeySpec spec=new PBEKeySpec(password,salt,ITERATIONS,256);
         try {
