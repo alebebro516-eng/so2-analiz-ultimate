@@ -53,7 +53,29 @@ public class Main extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         prefs=getSharedPreferences("so2_neon_market",MODE_PRIVATE);
+        restoreSession();
         showApp();
+    }
+
+    private void restoreSession(){
+        formSkin=prefs.getString("form_skin","");
+        formPrice=prefs.getString("form_price","");
+        formBuy=prefs.getString("form_buy","");
+        formQty=prefs.getString("form_qty","1");
+        formTarget=prefs.getString("form_target","");
+        formFee=prefs.getString("form_fee","0");
+        lastSkin=prefs.getString("last_skin","");
+        try{lastPrice=Double.parseDouble(prefs.getString("last_price","0"));}catch(Exception ignored){lastPrice=0;}
+        if(lastPrice<=0)lastSkin="";
+    }
+    @Override protected void onPause(){
+        super.onPause();
+        if(prefs!=null){
+            captureAnalysisInputs();
+            prefs.edit().putString("form_skin",formSkin).putString("form_price",formPrice)
+                .putString("form_buy",formBuy).putString("form_qty",formQty)
+                .putString("form_target",formTarget).putString("form_fee",formFee).apply();
+        }
     }
 
     private int dp(float v){ return (int)(v*getResources().getDisplayMetrics().density+.5f); }
@@ -175,8 +197,10 @@ public class Main extends Activity {
         double price=num(priceField), buy=num(buyField), fee=num(feeField);
         if(n.isEmpty()||price<=0){toast("Введи название и текущую цену");return;}
         lastSkin=n; lastPrice=price;
-        double qty=Math.max(1,num(qtyField));
-        double net=price*(1-Math.max(0,Math.min(99,fee))/100);
+        double qty=num(qtyField);
+        if(qty<=0){toast("Количество должно быть больше нуля");return;}
+        if(buy<0||fee<0||fee>=100||num(targetField)<0){toast("Проверь цену покупки, цель и комиссию");return;}
+        double net=price*(1-fee/100);
         double pct=buy>0?(net-buy)/buy*100:0;
         signalText=null;
         prefs.edit().putString("last_skin",n).putString("last_price",String.valueOf(price)).apply();
@@ -186,8 +210,8 @@ public class Main extends Activity {
         toast("Расчёт обновлён");
     }
     private void showAnalysisResult(){
-        double price=lastPrice,buy=num(buyField),qty=Math.max(1,num(qtyField)),fee=num(feeField);
-        double net=price*(1-Math.max(0,Math.min(99,fee))/100);
+        double price=lastPrice,buy=num(buyField),qty=Math.max(0,num(qtyField)),fee=Math.max(0,Math.min(99.99,num(feeField)));
+        double net=price*(1-fee/100);
         double pnl=(net-buy)*qty, pct=buy>0?(net-buy)/buy*100:0;
         LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
         result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
@@ -268,7 +292,16 @@ public class Main extends Activity {
     private JSONArray readArray(String key){try{return new JSONArray(prefs.getString(key,"[]"));}catch(Exception e){return new JSONArray();}}
     private void saveArray(String key,JSONArray a){prefs.edit().putString(key,a.toString()).apply();}
     private void addHistory(String name,double price){
-        try{JSONArray h=readHistory(name);JSONObject o=new JSONObject();o.put("t",System.currentTimeMillis());o.put("p",price);h.put(o);prefs.edit().putString("history_"+name,h.toString()).apply();}catch(Exception ignored){}
+        try{
+            JSONArray h=readHistory(name);
+            if(h.length()>0){
+                JSONObject last=h.optJSONObject(h.length()-1);
+                if(last!=null && Math.abs(last.optDouble("p")-price)<0.0000001)return;
+            }
+            JSONObject o=new JSONObject();o.put("t",System.currentTimeMillis());o.put("p",price);h.put(o);
+            while(h.length()>200)h.remove(0);
+            prefs.edit().putString("history_"+name,h.toString()).apply();
+        }catch(Exception ignored){}
     }
     private JSONArray readHistory(String name){try{return new JSONArray(prefs.getString("history_"+name,"[]"));}catch(Exception e){return new JSONArray();}}
     private double num(EditText e){if(e==null)return 0;try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
