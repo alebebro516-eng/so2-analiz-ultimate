@@ -65,6 +65,24 @@ jobs:
           if old_keep not in s:
               raise SystemExit('Expected portfolio handler not found; refusing unsafe patch.')
           s = s.replace(old_keep, new_keep, 1)
+          # NEON CYBER TERMINAL visual pass: unify the palette and remove the broken calibration block.
+          palette = {
+              '0xFF090D19':'0xFF070A14',
+              '0xFF15172E':'0xFF11162B',
+              '0xFF171B34':'0xFF121A32',
+              '0xFF101A2D':'0xFF0C1428',
+              '0xFF22D3EE':'0xFF55E9FF',
+              '0xFF9CA3C8':'0xFF8293B8',
+              '0xFFB8BADB':'0xFFDCE7FF',
+              '0xFF10382F':'0xFF102E39',
+              '0xFF3D1525':'0xFF35172F'
+          }
+          for old_color, new_color in palette.items():
+              s = s.replace(old_color, new_color)
+          s = s.replace('manualTitle, now, low, run}) add(box, v);', '}) add(box, v);')
+          # Give the app chrome a consistent dark system-bar treatment.
+          s = s.replace('        setContentView(scroll);',
+                        '        getWindow().setStatusBarColor(0xFF070A14);\\n        getWindow().setNavigationBarColor(0xFF070A14);\\n        setContentView(scroll);', 1)
           p.write_text(s, encoding='utf-8')
           PY
           cat > gradle.properties <<'EOF'
