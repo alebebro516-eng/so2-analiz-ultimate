@@ -425,10 +425,14 @@ public class Main extends Activity {
             java.util.Iterator<String> checkKeys=data.keys();
             while(checkKeys.hasNext()){
                 String key=checkKeys.next(); Object value=data.opt(key);
+                if(!allowedBackupKey(key))throw new IllegalArgumentException("Неизвестный ключ копии: "+key);
                 if(!(value instanceof String || value instanceof Boolean || value instanceof Integer || value instanceof Long || value instanceof Double || value instanceof Float))
                     throw new IllegalArgumentException("Некорректное поле: "+key);
+                if(value instanceof String && ((String)value).length()>1000000)
+                    throw new IllegalArgumentException("Слишком длинное поле: "+key);
             }
-            SharedPreferences.Editor edit=prefs.edit(); edit.clear();
+            SharedPreferences.Editor edit=prefs.edit();
+            edit.remove("portfolio").remove("watchlist");
             java.util.Iterator<String> keys=data.keys();
             while(keys.hasNext()){
                 String key=keys.next(); Object value=data.opt(key);
@@ -438,19 +442,29 @@ public class Main extends Activity {
                 else if(value instanceof Long)edit.putLong(key,(Long)value);
                 else if(value instanceof Double)edit.putFloat(key,((Double)value).floatValue());
             }
-            edit.apply(); restoreSession(); render();
+            if(!edit.commit())throw new IllegalStateException("Не удалось записать данные");
+            restoreSession(); render();
             toast("Копия восстановлена: "+portfolio.length()+" активов, "+watchlist.length()+" избранных");
         }catch(Exception e){toast("Не удалось восстановить: "+e.getMessage());}
+    }
+    private boolean allowedBackupKey(String key){
+        return key.equals("portfolio")||key.equals("watchlist")||
+            key.equals("form_skin")||key.equals("form_price")||key.equals("form_buy")||
+            key.equals("form_qty")||key.equals("form_target")||key.equals("form_fee")||
+            key.equals("last_skin")||key.equals("last_price")||
+            key.equals("stale_days")||key.equals("near_target_percent")||
+            key.startsWith("history_") && key.length()>8 && key.length()<=160;
     }
     private void validateBackupItems(JSONArray items,boolean portfolioMode){
         if(items.length()>1000)throw new IllegalArgumentException("Слишком много записей");
         for(int i=0;i<items.length();i++){
             JSONObject o=items.optJSONObject(i);
-            if(o==null || o.optString("name","").trim().isEmpty())throw new IllegalArgumentException("Некорректная запись №"+(i+1));
+            if(o==null || o.optString("name","").trim().isEmpty() || o.optString("name","").length()>160)throw new IllegalArgumentException("Некорректная запись №"+(i+1));
             double price=o.optDouble("price",0), buy=o.optDouble("buy",0), qty=o.optDouble("qty",1), target=o.optDouble("target",0);
             if(!finite(price)||!finite(buy)||!finite(qty)||!finite(target)||price<0||buy<0||qty<=0||target<0)
                 throw new IllegalArgumentException("Некорректные числа в записи №"+(i+1));
             if(portfolioMode && buy<=0)throw new IllegalArgumentException("У позиции нет цены покупки");
+            if(o.has("updated") && o.optLong("updated",-1)<0)throw new IllegalArgumentException("Некорректная дата в записи №"+(i+1));
         }
     }
     private String pendingExport;
