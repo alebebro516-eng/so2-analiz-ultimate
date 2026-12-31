@@ -1,0 +1,67 @@
+package so2.app;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Locale;
+
+/** On-device, deterministic portfolio analyst. It never invents market quotes. */
+public final class So2Agent {
+    private So2Agent() {}
+    private static double number(JSONObject o,String key,double fallback){
+        double v=o==null?fallback:o.optDouble(key,fallback);
+        return Double.isNaN(v)||Double.isInfinite(v)?fallback:v;
+    }
+    public static String summary(JSONArray portfolio,JSONArray watchlist){
+        double value=0,cost=0; int valid=0;
+        if(portfolio!=null)for(int i=0;i<portfolio.length();i++){
+            JSONObject o=portfolio.optJSONObject(i); if(o==null)continue;
+            double q=number(o,"qty",1),p=number(o,"price",0),b=number(o,"buy",0);
+            if(q<=0||p<0||b<=0)continue; value+=p*q; cost+=b*q; valid++;
+        }
+        double pnl=value-cost; double pct=cost>0?pnl/cost*100.0:0;
+        return String.format(Locale.US,"В портфеле: %d позиций · оценка %.2f · вложено %.2f · P/L %+.2f (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
+            valid,value,cost,pnl,pct,watchlist==null?0:watchlist.length());
+    }
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){
+        ArrayList<String> out=new ArrayList<>(); int losses=0,hits=0,missing=0;
+        double totalPnl=0;
+        if(portfolio!=null)for(int i=0;i<portfolio.length();i++){
+            JSONObject o=portfolio.optJSONObject(i); if(o==null)continue;
+            String name=o.optString("name","Без названия");
+            double p=number(o,"price",0),b=number(o,"buy",0),q=number(o,"qty",1),t=number(o,"target",0);
+            if(b<=0||q<=0||p<=0){missing++;continue;}
+            double pnl=(p-b)*q; totalPnl+=pnl;
+            if(pnl<0)losses++;
+            if(t>0&&p>=t){hits++;out.add(name+": достигнута целевая цена (по последней сохранённой котировке).");}
+        }
+        if(losses>0)out.add("Есть убыточные позиции: "+losses+". Проверь актуальность цен и размер риска.");
+        if(hits==0&&portfolio!=null&&portfolio.length()>0)out.add("Целевые цены пока не достигнуты или не заданы.");
+        if(missing>0)out.add("Для "+missing+" позиций не хватает корректной цены для расчёта.");
+        if(portfolio==null||portfolio.length()==0)out.add("Добавь активы в портфель — тогда я смогу считать P/L и отслеживать цели.");
+        if(watchlist==null||watchlist.length()==0)out.add("Список наблюдения пуст. Добавь интересующие скины в Избранное.");
+        if(out.isEmpty())out.add(totalPnl>=0?"По сохранённым ценам портфель сейчас в плюсе.":"По сохранённым ценам портфель сейчас в минусе.");
+        return out;
+    }
+    public static String answer(String question,JSONArray portfolio,JSONArray watchlist){
+        String q=question==null?"":question.toLowerCase(Locale.ROOT);
+        String base=summary(portfolio,watchlist);
+        if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")){
+            ArrayList<String> list=insights(portfolio,watchlist); StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
+            for(String item:list)b.append("\n• ").append(item);
+            return b.toString();
+        }
+        if(q.contains("цел")||q.contains("target")){
+            int hits=0,defined=0;
+            if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;double t=number(o,"target",0);if(t>0){defined++;if(number(o,"price",0)>=t)hits++;}}
+            return "Цели заданы для "+defined+" позиций; достигнуты по сохранённым ценам: "+hits+". Это проверка твоих записей, а не live-цены.";
+        }
+        if(q.contains("избран")||q.contains("наблюд")||q.contains("watch")){
+            return "В списке наблюдения "+(watchlist==null?0:watchlist.length())+" предметов. Я не получаю котировки автоматически — обновляй цену через экран Избранное.";
+        }
+        if(q.contains("куп")||q.contains("прод")||q.contains("совет")||q.contains("что делать")){
+            return "Я не буду выдавать сигнал покупки или продажи без проверенной рыночной истории. Могу оценить сохранённую цену, комиссию, P/L и расстояние до твоей цели.\n\n"+base;
+        }
+        return "Я могу разобрать портфель, прибыль/убыток, целевые цены и список наблюдения.\n\n"+base+"\n\nСпроси, например: «Как дела с портфелем?» или «Какие цели достигнуты?»";
+    }
+}
