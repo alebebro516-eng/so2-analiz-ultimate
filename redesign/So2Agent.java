@@ -63,7 +63,7 @@ public final class So2Agent {
         }
         if(q.contains("риск")||q.contains("просад")) {
             ArrayList<String> list=insights(portfolio,watchlist); StringBuilder b=new StringBuilder("Проверка рисков по сохранённым данным:");
-            for(String item:list)b.append("\\n• ").append(item);
+            for(String item:list)b.append("\n• ").append(item);
             return b.toString();
         }
         if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")) {
