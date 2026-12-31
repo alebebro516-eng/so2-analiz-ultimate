@@ -59,6 +59,16 @@ public final class So2Agent {
             for(String item:list)b.append("\n• ").append(item);
             return b.toString();
         }
+        if(q.contains("риск")||q.contains("просад")) {
+            ArrayList<String> list=insights(portfolio,watchlist); StringBuilder b=new StringBuilder("Проверка рисков по сохранённым данным:");
+            for(String item:list)b.append("\\n• ").append(item);
+            return b.toString();
+        }
+        if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")) {
+            int old=0,unknown=0; long now=System.currentTimeMillis(),week=7L*24L*60L*60L*1000L;
+            if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;long t=o.optLong("updated",0);if(t<=0)unknown++;else if(t<=now&&now-t>week)old++;}
+            return "Проверка актуальности: "+old+" ценам больше 7 дней; "+unknown+" без даты обновления. Обнови их вручную — автоматического источника котировок пока нет.";
+        }
         if(q.contains("цел")||q.contains("target")){
             int hits=0,defined=0;
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;double t=number(o,"target",0);if(t>0){defined++;if(number(o,"price",0)>=t)hits++;}}
