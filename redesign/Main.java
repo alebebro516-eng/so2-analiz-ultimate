@@ -242,6 +242,8 @@ public class Main extends Activity {
         JSONArray a=readArray("portfolio"); double total=0,cost=0;
         for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null){double q=o.optDouble("qty",0);total+=q*o.optDouble("price",0);cost+=q*o.optDouble("buy",0);}}
         rowMetric("ОЦЕНКА",""+fmt(total),CYAN,"ВЛОЖЕНО",""+fmt(cost),PURPLE);
+        double totalPnl=total-cost;
+        body.addView(text("ОБЩИЙ P/L: "+fmt(totalPnl),16,totalPnl>=0?GREEN:RED,true)); gap(body,6);
         body.addView(text("Результат считается только по сохранённым тобой ценам.",11,MUTED,false)); gap(body,14);
         button(body,"ЭКСПОРТ ПОРТФЕЛЯ В CSV",PURPLE,()->exportPortfolioCsv());
         if(a.length()==0) empty("Портфель пока пуст","Открой Анализ и добавь предмет после заполнения цены и количества.");
@@ -258,7 +260,14 @@ public class Main extends Activity {
         String name=o.optString("name","Skin"); double price=o.optDouble("price",0);
         c.addView(text(name,15,WHITE,true)); gap(c,6);
         c.addView(text("Цена: "+(price>0?fmt(price):"не указана")+(portfolioMode?"   •   Кол-во: "+o.optDouble("qty",1):""),12,MUTED,false));
-        gap(c,10); row();
+        if(portfolioMode){
+            double buy=o.optDouble("buy",0),qty=o.optDouble("qty",1),target=o.optDouble("target",0);
+            double pnl=(price-buy)*qty;
+            gap(c,5);
+            c.addView(text("P/L: "+fmt(pnl)+(buy>0?"  ("+fmtPct((price-buy)/buy*100)+")":""),12,pnl>=0?GREEN:RED,true));
+            if(target>0){gap(c,4);c.addView(text("Цель: "+fmt(target)+(price>=target?"  •  ЦЕЛЬ ДОСТИГНУТА":"  •  до цели "+fmt(target-price)),11,price>=target?GREEN:MUTED,false));}
+        }
+        gap(c,10);
         LinearLayout actions=row();
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
