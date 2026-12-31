@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import java.io.InputStream;
+import java.io.OutputStream;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Canvas;
@@ -46,7 +47,7 @@ public class Main extends Activity {
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
-    private static final int PICK_SCREENSHOT=4102;
+    private static final int PICK_SCREENSHOT=4102, EXPORT_PORTFOLIO=4103;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -242,6 +243,7 @@ public class Main extends Activity {
         for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null){double q=o.optDouble("qty",0);total+=q*o.optDouble("price",0);cost+=q*o.optDouble("buy",0);}}
         rowMetric("ОЦЕНКА",""+fmt(total),CYAN,"ВЛОЖЕНО",""+fmt(cost),PURPLE);
         body.addView(text("Результат считается только по сохранённым тобой ценам.",11,MUTED,false)); gap(body,14);
+        button(body,"ЭКСПОРТ ПОРТФЕЛЯ В CSV",PURPLE,()->exportPortfolioCsv());
         if(a.length()==0) empty("Портфель пока пуст","Открой Анализ и добавь предмет после заполнения цены и количества.");
         for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null)itemCard(o,true);}
     }
@@ -309,6 +311,33 @@ public class Main extends Activity {
     private String fmtPct(double v){return String.format(Locale.US,"%+.1f%%",v);}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
 
+    private void exportPortfolioCsv(){
+        JSONArray a=readArray("portfolio");
+        StringBuilder csv=new StringBuilder("name,current_price,buy_price,quantity,target_price,updated\n");
+        for(int i=0;i<a.length();i++){
+            JSONObject o=a.optJSONObject(i);if(o==null)continue;
+            csv.append(csvCell(o.optString("name",""))).append(',')
+                .append(o.optDouble("price",0)).append(',')
+                .append(o.optDouble("buy",0)).append(',')
+                .append(o.optDouble("qty",1)).append(',')
+                .append(o.optDouble("target",0)).append(',')
+                .append(o.optLong("updated",0)).append('\n');
+        }
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("text/csv");
+        intent.putExtra(Intent.EXTRA_TITLE,"so2-analiz-portfolio.csv");
+        try{
+            pendingExport=csv.toString();
+            startActivityForResult(intent,EXPORT_PORTFOLIO);
+        }catch(Exception e){pendingExport=null;toast("Не удалось открыть сохранение файла");}
+    }
+    private String pendingExport;
+    private String csvCell(String value){
+        if(value==null)return "";
+        return "\\""+value.replace("\\"","\\"\\\"")+"\\"";
+    }
+
     private void pickScreenshot(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
         try{startActivityForResult(i,PICK_SCREENSHOT);}catch(Exception e){toast("Не удалось открыть галерею");}
@@ -316,6 +345,17 @@ public class Main extends Activity {
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==EXPORT_PORTFOLIO){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&pendingExport!=null){
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+                    if(out==null)throw new IllegalStateException("Файл недоступен");
+                    out.write(pendingExport.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    toast("CSV-файл сохранён");
+                }catch(Exception e){toast("Ошибка экспорта: "+e.getMessage());}
+            }
+            pendingExport=null;
+            return;
+        }
         if(requestCode!=PICK_SCREENSHOT||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{
