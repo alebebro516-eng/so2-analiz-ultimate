@@ -424,7 +424,7 @@ public class Main extends Activity {
             i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE,"so2-analiz-encrypted-backup.json");
             pendingBackup=envelope.toString(2); startActivityForResult(i,EXPORT_BACKUP);
         }catch(Exception e){pendingBackup=null;toast("Не удалось зашифровать копию: "+e.getMessage());}
-        finally{java.util.Arrays.fill(password,'\\0');}
+        finally{java.util.Arrays.fill(password,'\0');}
     }
     private interface PasswordCallback { void accept(char[] password); }
     private void requestBackupPassword(String title,PasswordCallback callback){
@@ -462,7 +462,7 @@ public class Main extends Activity {
                         if(plain.length>5*1024*1024)throw new IllegalArgumentException("Расшифрованный файл слишком большой");
                         restoreBackupJson(new String(plain,java.nio.charset.StandardCharsets.UTF_8));
                     }catch(Exception e){toast("Не удалось расшифровать: неверный пароль или повреждённый файл");}
-                    finally{java.util.Arrays.fill(password,'\\0');}
+                    finally{java.util.Arrays.fill(password,'\0');}
                 });
             }else restoreBackupJson(raw);
         }catch(Exception e){toast("Не удалось открыть копию: "+e.getMessage());}
