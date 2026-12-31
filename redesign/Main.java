@@ -237,7 +237,7 @@ public class Main extends Activity {
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
         TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
-        c.addView(actions); update.setOnClickListener(v->{tab=1;render();if(skinField!=null)skinField.setText(name);});
+        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="0";lastSkin="";tab=1;render();});
         del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
         body.addView(c,lp(-1,-2)); gap(body,10);
     }
