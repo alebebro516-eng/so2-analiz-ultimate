@@ -27,8 +27,8 @@ public class So2AgentTest {
     @Test public void stalePriceThresholdCanBeConfigured() throws Exception {
         String strict=So2Agent.insights(portfolio(),new JSONArray(),1).toString();
         String relaxed=So2Agent.insights(portfolio(),new JSONArray(),30).toString();
-        assertTrue(strict.contains("больше 7 дней"));
-        assertFalse(relaxed.contains("больше 7 дней"));
+        assertTrue(strict.contains("ценам портфеля больше 1"));
+        assertFalse(relaxed.contains("ценам портфеля больше"));
     }
     @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
         String s=So2Agent.answer("Что купить?",portfolio(),new JSONArray());
