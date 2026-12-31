@@ -242,7 +242,7 @@ public class Main extends Activity {
         captureAnalysisInputs();
         String n=skinField.getText().toString().trim();
         double price=num(priceField), buy=num(buyField), fee=num(feeField);
-        if(n.isEmpty()){toast("Введи название предмета");return;}
+        if(n.isEmpty()||n.length()>160){toast("Название должно содержать от 1 до 160 символов");return;}
         double qty=num(qtyField), target=num(targetField);
         if(!MarketMath.validInputs(price,buy,qty,target,fee)){toast("Проверь цену, количество, цель и комиссию");return;}
         lastSkin=n; lastPrice=price;
@@ -348,7 +348,15 @@ public class Main extends Activity {
     private void removeItem(String key,String name){JSONArray a=readArray(key);removeFrom(a,name);saveArray(key,a);toast("Удалено");}
     private void removeFrom(JSONArray a,String name){for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null&&name.equals(o.optString("name")))a.remove(i);}}
     private JSONArray readArray(String key){try{return new JSONArray(prefs.getString(key,"[]"));}catch(Exception e){return new JSONArray();}}
-    private void saveArray(String key,JSONArray a){prefs.edit().putString(key,a.toString()).apply();}
+    private void saveArray(String key,JSONArray a){
+        if(!"portfolio".equals(key)&&!"watchlist".equals(key)){toast("Недопустимый раздел данных");return;}
+        try{
+            validateBackupItems(a,"portfolio".equals(key));
+            String encoded=a.toString();
+            if(encoded.length()>2*1024*1024)throw new IllegalArgumentException("Список слишком большой");
+            if(!prefs.edit().putString(key,encoded).commit())throw new IllegalStateException("Запись не подтверждена");
+        }catch(Exception e){toast("Не удалось сохранить: "+e.getMessage());}
+    }
     private void addHistory(String name,double price){
         try{
             JSONArray h=readHistory(name);
