@@ -24,6 +24,12 @@ public class So2AgentTest {
         assertTrue(s.contains("пределах 5%"));
         assertTrue(s.contains("больше 7 дней"));
     }
+    @Test public void stalePriceThresholdCanBeConfigured() throws Exception {
+        String strict=So2Agent.insights(portfolio(),new JSONArray(),1).toString();
+        String relaxed=So2Agent.insights(portfolio(),new JSONArray(),30).toString();
+        assertTrue(strict.contains("больше 7 дней"));
+        assertFalse(relaxed.contains("больше 7 дней"));
+    }
     @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
         String s=So2Agent.answer("Что купить?",portfolio(),new JSONArray());
         assertTrue(s.contains("без проверенной рыночной истории"));
