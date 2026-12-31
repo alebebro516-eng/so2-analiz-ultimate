@@ -1,6 +1,11 @@
 package so2.app;
 
 import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import java.io.InputStream;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Canvas;
@@ -33,6 +38,8 @@ public class Main extends Activity {
     private TextView signalText, pnlText;
     private String lastSkin="";
     private double lastPrice=0;
+    private double[] lastOcrPrices;
+    private static final int PICK_SCREENSHOT=4102;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -132,6 +139,7 @@ public class Main extends Activity {
         heading("PRICE LAB  /  02","Анализ предмета","Введи цену из официального игрового рынка или своего источника.");
         LinearLayout form=column(); form.setBackground(bg(PANEL,0xFF25334B,18)); pad(form,16,16,16,16);
         form.addView(text("ПАРАМЕТРЫ СКИНА",11,CYAN,true)); gap(form,14);
+        button(form,"РАСПОЗНАТЬ ГРАФИК ПО СКРИНШОТУ",PURPLE,()->pickScreenshot());
         label(form,"НАЗВАНИЕ"); skinField=field(form,"Например, AKR «Tiger»",false);
         label(form,"ТЕКУЩАЯ ЦЕНА"); priceField=field(form,"Цена сейчас",true);
         label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true);
@@ -175,6 +183,13 @@ public class Main extends Activity {
         button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
         body.addView(result,lp(-1,-2)); gap(body,12);
+        if(lastOcrPrices!=null && lastOcrPrices.length>1){
+            LinearLayout ocr=column(); ocr.setBackground(bg(PANEL,0xFF25334B,18)); pad(ocr,15,14,15,14);
+            ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(ocr,8);
+            ChartView cv=new ChartView(this); cv.set(lastOcrPrices,CYAN); ocr.addView(cv,lp(-1,150));
+            ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false));
+            body.addView(ocr,lp(-1,-2)); gap(body,12);
+        }
         LinearLayout history=column(); history.setBackground(bg(PANEL,0xFF25334B,18)); pad(history,15,14,15,14);
         history.addView(text("PRICE HISTORY",10,CYAN,true)); gap(history,8);
         JSONArray h=readHistory(lastSkin);
@@ -238,6 +253,38 @@ public class Main extends Activity {
     private String fmt(double v){return String.format(Locale.US,"%.2f",v);}
     private String fmtPct(double v){return String.format(Locale.US,"%+.1f%%",v);}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+
+    private void pickScreenshot(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
+        try{startActivityForResult(i,PICK_SCREENSHOT);}catch(Exception e){toast("Не удалось открыть галерею");}
+    }
+
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=PICK_SCREENSHOT||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        try{
+            InputStream in=getContentResolver().openInputStream(uri);
+            Bitmap src; try{src=BitmapFactory.decodeStream(in);}finally{if(in!=null)in.close();}
+            if(src==null)throw new IllegalArgumentException("Изображение не читается");
+            final Bitmap scaled=Bitmap.createScaledBitmap(src,2340,1080,true);
+            if(src!=scaled)src.recycle();
+            double[] prices=Chart.auto((x,y)->scaled.getPixel(x,y));
+            if(prices==null||prices.length<8){scaled.recycle();toast("Не удалось распознать линию или подписи. Проверь формат скриншота рынка.");return;}
+            lastOcrPrices=prices; lastPrice=prices[prices.length-1];
+            if(skinField!=null){String entered=skinField.getText().toString().trim();lastSkin=entered.isEmpty()?"График со скриншота":entered;}
+            if(priceField!=null)priceField.setText(fmt(lastPrice));
+            if(skinField!=null&&skinField.getText().toString().trim().isEmpty())skinField.setText(lastSkin);
+            for(double p:prices)addHistory(lastSkin,p);
+            LinearLayout report=column(); report.setBackground(bg(0xFF101D2D,0xFF28506A,18));pad(report,15,14,15,14);
+            report.addView(text("РАСПОЗНАВАНИЕ ЗАВЕРШЕНО",10,CYAN,true));gap(report,7);
+            report.addView(text("Точек: "+prices.length+"  •  Последняя цена: "+fmt(lastPrice),13,WHITE,true));gap(report,6);
+            report.addView(text(Verdict.of(prices).why,11,MUTED,false));
+            ChartView cv=new ChartView(this);cv.set(prices,CYAN);report.addView(cv,lp(-1,150));
+            body.addView(report,lp(-1,-2));
+            scaled.recycle();toast("График распознан");
+        }catch(Exception e){toast("Ошибка чтения скриншота: "+(e.getMessage()==null?"неподдерживаемый файл":e.getMessage()));}
+    }
 
     private class Chart extends View{
         Paint p=new Paint(3); JSONArray data;
