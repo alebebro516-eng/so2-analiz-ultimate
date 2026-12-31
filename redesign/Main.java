@@ -269,7 +269,7 @@ public class Main extends Activity {
             if(src==null)throw new IllegalArgumentException("Изображение не читается");
             final Bitmap scaled=Bitmap.createScaledBitmap(src,2340,1080,true);
             if(src!=scaled)src.recycle();
-            double[] prices=Chart.auto((x,y)->scaled.getPixel(x,y));
+            double[] prices=so2.app.Chart.auto((x,y)->scaled.getPixel(x,y));
             if(prices==null||prices.length<8){scaled.recycle();toast("Не удалось распознать линию или подписи. Проверь формат скриншота рынка.");return;}
             lastOcrPrices=prices; lastPrice=prices[prices.length-1];
             if(skinField!=null){String entered=skinField.getText().toString().trim();lastSkin=entered.isEmpty()?"График со скриншота":entered;}
