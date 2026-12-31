@@ -47,7 +47,7 @@ public class Main extends Activity {
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
-    private static final int PICK_SCREENSHOT=4102, EXPORT_PORTFOLIO=4103;
+    private static final int PICK_SCREENSHOT=4102, EXPORT_PORTFOLIO=4103, EXPORT_BACKUP=4104, IMPORT_BACKUP=4105;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -246,6 +246,8 @@ public class Main extends Activity {
         body.addView(text("ОБЩИЙ P/L: "+fmt(totalPnl),16,totalPnl>=0?GREEN:RED,true)); gap(body,6);
         body.addView(text("Результат считается только по сохранённым тобой ценам.",11,MUTED,false)); gap(body,14);
         button(body,"ЭКСПОРТ ПОРТФЕЛЯ В CSV",PURPLE,()->exportPortfolioCsv());
+        button(body,"СОЗДАТЬ РЕЗЕРВНУЮ КОПИЮ",CYAN,()->exportBackup());
+        button(body,"ВОССТАНОВИТЬ ИЗ КОПИИ",PURPLE,()->importBackup());
         if(a.length()==0) empty("Портфель пока пуст","Открой Анализ и добавь предмет после заполнения цены и количества.");
         for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null)itemCard(o,true);}
     }
@@ -353,6 +355,20 @@ public class Main extends Activity {
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==EXPORT_BACKUP){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&pendingBackup!=null){
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IllegalStateException("Файл недоступен");out.write(pendingBackup.getBytes(java.nio.charset.StandardCharsets.UTF_8));toast("Резервная копия сохранена");}
+                catch(Exception e){toast("Ошибка сохранения копии: "+e.getMessage());}
+            }
+            pendingBackup=null; return;
+        }
+        if(requestCode==IMPORT_BACKUP){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+                new AlertDialog.Builder(this).setTitle("Восстановить данные?").setMessage("Текущие локальные данные будут заменены содержимым выбранной копии.")
+                    .setNegativeButton("Отмена",null).setPositiveButton("Восстановить",(d,w)->restoreBackup(data.getData())).show();
+            }
+            return;
+        }
         if(requestCode==EXPORT_PORTFOLIO){
             if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&pendingExport!=null){
                 try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
