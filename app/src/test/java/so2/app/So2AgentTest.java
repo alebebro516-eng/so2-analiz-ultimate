@@ -9,7 +9,7 @@ public class So2AgentTest {
     private JSONArray portfolio() throws Exception {
         JSONArray a=new JSONArray();
         a.put(new JSONObject().put("name","AKR Tiger").put("price",12).put("buy",10).put("qty",2).put("target",13).put("updated",System.currentTimeMillis()));
-        a.put(new JSONObject().put("name","M4 Night").put("price",8).put("buy",10).put("qty",1).put("target",8.3).put("updated",1));
+        a.put(new JSONObject().put("name","M4 Night").put("price",8).put("buy",10).put("qty",1).put("target",8.3).put("updated",System.currentTimeMillis()-10L*24L*60L*60L*1000L));
         return a;
     }
     @Test public void summaryCalculatesPortfolioValueAndProfit() throws Exception {
