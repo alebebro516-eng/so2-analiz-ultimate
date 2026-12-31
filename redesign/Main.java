@@ -20,6 +20,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import android.app.AlertDialog;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import android.text.InputType;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -268,23 +274,76 @@ public class Main extends Activity {
             InputStream in=getContentResolver().openInputStream(uri);
             Bitmap src; try{src=BitmapFactory.decodeStream(in);}finally{if(in!=null)in.close();}
             if(src==null)throw new IllegalArgumentException("Изображение не читается");
-            final Bitmap scaled=Bitmap.createScaledBitmap(src,2340,1080,true);
-            if(src!=scaled)src.recycle();
-            double[] prices=so2.app.Chart.auto((x,y)->scaled.getPixel(x,y));
-            if(prices==null||prices.length<8){scaled.recycle();toast("Не удалось распознать линию или подписи. Проверь формат скриншота рынка.");return;}
-            lastOcrPrices=prices; lastPrice=prices[prices.length-1];
-            if(skinField!=null){String entered=skinField.getText().toString().trim();lastSkin=entered.isEmpty()?"График со скриншота":entered;}
-            if(priceField!=null)priceField.setText(fmt(lastPrice));
-            if(skinField!=null&&skinField.getText().toString().trim().isEmpty())skinField.setText(lastSkin);
-            for(double p:prices)addHistory(lastSkin,p);
-            LinearLayout report=column(); report.setBackground(bg(0xFF101D2D,0xFF28506A,18));pad(report,15,14,15,14);
-            report.addView(text("РАСПОЗНАВАНИЕ ЗАВЕРШЕНО",10,CYAN,true));gap(report,7);
-            report.addView(text("Точек: "+prices.length+"  •  Последняя цена: "+fmt(lastPrice),13,WHITE,true));gap(report,6);
-            report.addView(text(Verdict.of(prices).why,11,MUTED,false));
-            ChartView cv=new ChartView(this);cv.set(prices,CYAN);report.addView(cv,lp(-1,150));
-            body.addView(report,lp(-1,-2));
-            scaled.recycle();toast("График распознан");
+            final Bitmap bitmap=src;
+            TextRecognizer recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+            recognizer.process(InputImage.fromBitmap(bitmap,0))
+                .addOnSuccessListener(this, result -> {
+                    try { handleMarketScreenshot(result,bitmap); }
+                    finally { bitmap.recycle(); recognizer.close(); }
+                })
+                .addOnFailureListener(this, error -> {
+                    bitmap.recycle(); recognizer.close();
+                    toast("Не удалось распознать текст: "+error.getMessage());
+                });
         }catch(Exception e){toast("Ошибка чтения скриншота: "+(e.getMessage()==null?"неподдерживаемый файл":e.getMessage()));}
+    }
+
+    private void handleMarketScreenshot(Text result,Bitmap bitmap){
+        java.util.ArrayList<String> candidates=new java.util.ArrayList<>();
+        java.util.ArrayList<String> prices=new java.util.ArrayList<>();
+        StringBuilder all=new StringBuilder();
+        for(Text.TextBlock block:result.getTextBlocks()){
+            for(Text.Line line:block.getLines()){
+                String value=line.getText().trim();
+                if(value.isEmpty())continue;
+                all.append(value).append("\\n");
+                String normalized=value.replaceAll("\\s+","");
+                if(normalized.matches(".*\\\\d+[.,]\\\\d{1,4}.*") || normalized.matches(".*\\\\d{2,}.*"))
+                    prices.add(value);
+                if(value.length()>=4 && value.length()<=64 &&
+                   !value.matches(".*\\\\d{2,}.*") &&
+                   !value.toLowerCase(Locale.ROOT).matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название).*"))
+                    candidates.add(value);
+            }
+        }
+        if(candidates.isEmpty() && prices.isEmpty()){
+            toast("Текст не найден. Попробуй скриншот с названием предмета и ценой."); return;
+        }
+        final String[] choices=candidates.toArray(new String[0]);
+        Runnable applyFirst=()->{
+            if(!candidates.isEmpty()){
+                String chosen=candidates.get(0);
+                if(skinField!=null)skinField.setText(chosen);
+                lastSkin=chosen;
+            }
+            if(!prices.isEmpty() && priceField!=null){
+                Double value=firstPrice(prices);
+                if(value!=null && value>0)priceField.setText(fmt(value));
+            }
+            toast("Данные со скриншота заполнены — проверь перед расчётом");
+        };
+        if(choices.length>1){
+            new AlertDialog.Builder(this).setTitle("Выбери название скина")
+                .setItems(choices,(dialog,which)->{
+                    if(skinField!=null)skinField.setText(choices[which]);
+                    lastSkin=choices[which];
+                    if(!prices.isEmpty() && priceField!=null){Double v=firstPrice(prices);if(v!=null&&v>0)priceField.setText(fmt(v));}
+                    toast("Название и цена распознаны — проверь поля");
+                }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
+        }else applyFirst.run();
+        tab=1; render();
+        if(!candidates.isEmpty() && skinField!=null)skinField.setText(candidates.get(0));
+        if(!prices.isEmpty() && priceField!=null){Double v=firstPrice(prices);if(v!=null&&v>0)priceField.setText(fmt(v));}
+        TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()+" строк с цифрами. Проверь распознанные поля перед сохранением.",11,MUTED,false);
+        body.addView(summary);
+    }
+
+    private Double firstPrice(java.util.ArrayList<String> lines){
+        for(String line:lines){
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\\\d{1,6}(?:[.,]\\\\d{1,4})?)").matcher(line.replace(" ",""));
+            if(m.find())try{return Double.parseDouble(m.group(1).replace(',','.'));}catch(Exception ignored){}
+        }
+        return null;
     }
 
     private class Chart extends View{
