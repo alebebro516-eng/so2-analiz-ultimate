@@ -59,9 +59,9 @@ jobs:
           p=Path('app/src/main/AndroidManifest.xml')
           s=p.read_text(encoding='utf-8')
           if 'android:icon=' in s:
-              s=re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/ic_launcher"', s, count=1)
+              s=re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/ic_launcher_photo"', s, count=1)
           else:
-              s=s.replace('<application', '<application android:icon="@drawable/ic_launcher"', 1)
+              s=s.replace('<application', '<application android:icon="@drawable/ic_launcher_photo"', 1)
           p.write_text(s, encoding='utf-8')
           PY
       - name: Enable on-device screenshot text recognition
