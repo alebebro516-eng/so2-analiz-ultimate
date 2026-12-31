@@ -1,0 +1,27 @@
+package so2.app;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class MarketMathTest {
+    @Test public void acceptsValidInputs() {
+        assertTrue(MarketMath.validInputs(12.5,10,2,15,5));
+    }
+    @Test public void rejectsInvalidAndNonFiniteInputs() {
+        assertFalse(MarketMath.validInputs(0,10,1,0,0));
+        assertFalse(MarketMath.validInputs(10,10,0,0,0));
+        assertFalse(MarketMath.validInputs(10,10,1,0,100));
+        assertFalse(MarketMath.validInputs(Double.NaN,10,1,0,0));
+        assertFalse(MarketMath.validInputs(10,10,1,0,Double.POSITIVE_INFINITY));
+    }
+    @Test public void appliesFeeBeforeProfit() {
+        assertEquals(9.5,MarketMath.netPrice(10,5),0.000001);
+    }
+    @Test public void computesPercentAndPortfolioProfit() {
+        assertEquals(25.0,MarketMath.percentChange(12.5,10),0.000001);
+        assertEquals(5.0,MarketMath.totalPnl(12.5,10,2),0.000001);
+    }
+    @Test public void zeroBuyPriceHasNoPercentChange() {
+        assertEquals(0.0,MarketMath.percentChange(12,0),0.0);
+    }
+}
