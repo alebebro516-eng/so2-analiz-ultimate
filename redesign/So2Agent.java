@@ -23,10 +23,11 @@ public final class So2Agent {
         return String.format(Locale.US,"В портфеле: %d позиций · оценка %.2f · вложено %.2f · P/L %+.2f (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
             valid,value,cost,pnl,pct,watchlist==null?0:watchlist.length());
     }
-    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){ return insights(portfolio,watchlist,7); }
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist,int staleDays){
         ArrayList<String> out=new ArrayList<>(); int losses=0,hits=0,missing=0,nearTargets=0,stale=0,unknownAge=0;
         double totalPnl=0,largestLoss=0; String largestLossName="";
-        long now=System.currentTimeMillis(), week=7L*24L*60L*60L*1000L;
+        long now=System.currentTimeMillis(), week=Math.max(1,staleDays)*24L*60L*60L*1000L;
         if(portfolio!=null)for(int i=0;i<portfolio.length();i++){
             JSONObject o=portfolio.optJSONObject(i); if(o==null)continue;
             String name=o.optString("name","Без названия");
@@ -51,7 +52,8 @@ public final class So2Agent {
         if(out.isEmpty())out.add(totalPnl>=0?"По сохранённым ценам портфель сейчас в плюсе.":"По сохранённым ценам портфель сейчас в минусе.");
         return out;
     }
-    public static String answer(String question,JSONArray portfolio,JSONArray watchlist){
+    public static String answer(String question,JSONArray portfolio,JSONArray watchlist){ return answer(question,portfolio,watchlist,7); }
+    public static String answer(String question,JSONArray portfolio,JSONArray watchlist,int staleDays){
         String q=question==null?"":question.toLowerCase(Locale.ROOT);
         String base=summary(portfolio,watchlist);
         if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")){
@@ -65,9 +67,9 @@ public final class So2Agent {
             return b.toString();
         }
         if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")) {
-            int old=0,unknown=0; long now=System.currentTimeMillis(),week=7L*24L*60L*60L*1000L;
+            int old=0,unknown=0; long now=System.currentTimeMillis(),week=Math.max(1,staleDays)*24L*60L*60L*1000L;
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;long t=o.optLong("updated",0);if(t<=0)unknown++;else if(t<=now&&now-t>week)old++;}
-            return "Проверка актуальности: "+old+" ценам больше 7 дней; "+unknown+" без даты обновления. Обнови их вручную — автоматического источника котировок пока нет.";
+            return "Проверка актуальности: "+old+" ценам больше "+Math.max(1,staleDays)+" дней; "+unknown+" без даты обновления. Обнови их вручную — автоматического источника котировок пока нет.";
         }
         if(q.contains("цел")||q.contains("target")){
             int hits=0,defined=0;
