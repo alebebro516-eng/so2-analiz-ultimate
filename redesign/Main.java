@@ -1,0 +1,254 @@
+package so2.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import android.text.InputType;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+public class Main extends Activity {
+    private static final int BG=0xFF080B14, PANEL=0xFF111827, PANEL2=0xFF151F33,
+        CYAN=0xFF4DE7F5, PURPLE=0xFF9B72FF, MUTED=0xFF91A0B8,
+        WHITE=0xFFF2F6FF, GREEN=0xFF55D6A4, RED=0xFFFF6B82;
+    private LinearLayout root, body, nav;
+    private SharedPreferences prefs;
+    private int tab=0;
+    private EditText skinField, priceField, buyField, qtyField, targetField, feeField;
+    private TextView signalText, pnlText;
+    private String lastSkin="";
+    private double lastPrice=0;
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        prefs=getSharedPreferences("so2_neon_market",MODE_PRIVATE);
+        showApp();
+    }
+
+    private int dp(float v){ return (int)(v*getResources().getDisplayMetrics().density+.5f); }
+    private LinearLayout column(){ LinearLayout l=new LinearLayout(this); l.setOrientation(1); return l; }
+    private LinearLayout row(){ LinearLayout l=new LinearLayout(this); l.setOrientation(0); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
+    private GradientDrawable bg(int color,int stroke,int radius){
+        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius));
+        if(stroke!=0)d.setStroke(dp(1),stroke); return d;
+    }
+    private TextView text(String s,int size,int color,boolean bold){
+        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setGravity(Gravity.CENTER_VERTICAL); if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        return t;
+    }
+    private void pad(View v,int a,int b,int c,int d){v.setPadding(dp(a),dp(b),dp(c),dp(d));}
+    private void gap(LinearLayout l,int h){View v=new View(this); l.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
+    private LinearLayout.LayoutParams lp(int w,int h){return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h));}
+    private void showApp(){
+        root=column(); root.setBackgroundColor(BG);
+        LinearLayout header=row(); pad(header,20,16,20,10);
+        TextView logo=text("SO2",24,CYAN,true); header.addView(logo,lp(-2,42));
+        TextView name=text("  ANALIZ",18,WHITE,true); header.addView(name);
+        View spacer=new View(this); header.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
+        TextView live=text("●  LOCAL DATA",10,MUTED,true); header.addView(live);
+        root.addView(header);
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
+        body=column(); pad(body,18,8,18,22); scroll.addView(body);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        nav=row(); nav.setBackground(bg(0xFF0D1422,0xFF1E2A40,0)); pad(nav,8,8,8,8);
+        root.addView(nav,lp(-1,66));
+        render();
+    }
+    private void card(LinearLayout parent,View child){
+        LinearLayout wrap=column(); wrap.setBackground(bg(PANEL,0xFF25334B,18)); pad(wrap,16,15,16,15);
+        wrap.addView(child,new LinearLayout.LayoutParams(-1,-2)); parent.addView(wrap,lp(-1,-2)); gap(parent,12);
+    }
+    private void label(LinearLayout p,String s){TextView t=text(s,11,MUTED,true); p.addView(t); gap(p,6);}
+    private EditText field(LinearLayout p,String hint,boolean decimal){
+        EditText e=new EditText(this); e.setSingleLine(true); e.setTextSize(15); e.setTextColor(WHITE);
+        e.setHintTextColor(0xFF62728D); e.setHint(hint); e.setSelectAllOnFocus(false);
+        e.setInputType(decimal?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED:InputType.TYPE_CLASS_TEXT);
+        e.setBackground(bg(PANEL2,0xFF2A3B56,12)); pad(e,13,1,13,1);
+        p.addView(e,lp(-1,48)); gap(p,10); return e;
+    }
+    private void button(LinearLayout p,String title,int color,Runnable action){
+        TextView b=text(title,13,BG,true); b.setGravity(Gravity.CENTER); b.setBackground(bg(color,0,13));
+        p.addView(b,lp(-1,48)); b.setOnClickListener(v->action.run()); gap(p,8);
+    }
+    private void render(){
+        body.removeAllViews(); nav.removeAllViews();
+        if(tab==0) dashboard(); else if(tab==1) analytics(); else if(tab==2) portfolio(); else watchlist();
+        String[] labels={"⌂\nГлавная","⌁\nАнализ","▤\nПортфель","☆\nИзбранное"};
+        for(int i=0;i<4;i++){ final int n=i; LinearLayout item=column(); item.setGravity(Gravity.CENTER);
+            TextView t=text(labels[i],11,i==tab?CYAN:MUTED,true); t.setGravity(Gravity.CENTER);
+            item.addView(t,lp(-1,48)); nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
+            item.setOnClickListener(v->{tab=n;render();}); }
+    }
+    private void heading(String eyebrow,String title,String sub){
+        TextView e=text(eyebrow,10,CYAN,true); body.addView(e); gap(body,5);
+        TextView t=text(title,26,WHITE,true); body.addView(t); gap(body,5);
+        TextView s=text(sub,12,MUTED,false); body.addView(s); gap(body,18);
+    }
+    private void dashboard(){
+        heading("MARKET INTELLIGENCE  /  01","Твой рынок скинов","Анализируй цены. Следи за риском. Решай сам.");
+        LinearLayout hero=column(); hero.setBackground(bg(0xFF131C31,0xFF38506F,20)); pad(hero,18,18,18,18);
+        TextView tag=text("SO2  •  ANALYTICS TERMINAL",10,CYAN,true); hero.addView(tag); gap(hero,12);
+        hero.addView(text("Покупай осознанно.",22,WHITE,true)); gap(hero,6);
+        hero.addView(text("Загружай цену вручную или добавляй предмет в наблюдение. Никаких выдуманных котировок.",12,MUTED,false));
+        gap(hero,16); button(hero,"ОТКРЫТЬ АНАЛИЗ  →",CYAN,()->{tab=1;render();});
+        body.addView(hero,lp(-1,-2)); gap(body,16);
+        rowMetric("В ИЗБРАННОМ",String.valueOf(readArray("watchlist").length()),PURPLE,
+                  "В ПОРТФЕЛЕ",String.valueOf(readArray("portfolio").length()),CYAN);
+        heading("QUICK ACCESS","Последние действия","Твои локальные записи на этом устройстве.");
+        if(readArray("watchlist").length()==0){
+            empty("Пока список пуст","Добавь скин в анализе — он появится здесь.");
+        } else {
+            JSONArray a=readArray("watchlist");
+            for(int i=Math.max(0,a.length()-3);i<a.length();i++){JSONObject o=a.optJSONObject(i); if(o!=null) itemCard(o,false);}
+        }
+    }
+    private void rowMetric(String a,String av,int ac,String b,String bv,int bc){
+        LinearLayout r=row(); metric(r,a,av,ac); View sp=new View(this); r.addView(sp,new LinearLayout.LayoutParams(0,1,1)); metric(r,b,bv,bc); body.addView(r); gap(body,16);
+    }
+    private void metric(LinearLayout r,String title,String value,int color){
+        LinearLayout c=column(); c.setBackground(bg(PANEL,0xFF25334B,15)); pad(c,13,12,13,12);
+        c.addView(text(title,9,MUTED,true)); gap(c,5); c.addView(text(value,24,color,true));
+        r.addView(c,new LinearLayout.LayoutParams(0,dp(82),1));
+    }
+    private void analytics(){
+        heading("PRICE LAB  /  02","Анализ предмета","Введи цену из официального игрового рынка или своего источника.");
+        LinearLayout form=column(); form.setBackground(bg(PANEL,0xFF25334B,18)); pad(form,16,16,16,16);
+        form.addView(text("ПАРАМЕТРЫ СКИНА",11,CYAN,true)); gap(form,14);
+        label(form,"НАЗВАНИЕ"); skinField=field(form,"Например, AKR «Tiger»",false);
+        label(form,"ТЕКУЩАЯ ЦЕНА"); priceField=field(form,"Цена сейчас",true);
+        label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true);
+        label(form,"КОЛИЧЕСТВО"); qtyField=field(form,"1",false); qtyField.setText("1");
+        label(form,"ЦЕЛЕВАЯ ЦЕНА"); targetField=field(form,"Необязательно",true);
+        label(form,"КОМИССИЯ, %"); feeField=field(form,"Укажи комиссию, если известна",true); feeField.setText("0");
+        button(form,"РАССЧИТАТЬ АНАЛИЗ",CYAN,()->calculate());
+        body.addView(form,lp(-1,-2)); gap(body,12);
+        if(!lastSkin.isEmpty()) showAnalysisResult();
+        TextView note=text("Прогноз не является гарантией. Без истории котировок приложение не рисует фиктивный график.",11,MUTED,false);
+        body.addView(note);
+    }
+    private void calculate(){
+        String n=skinField.getText().toString().trim();
+        double price=num(priceField), buy=num(buyField), fee=num(feeField);
+        if(n.isEmpty()||price<=0){toast("Введи название и текущую цену");return;}
+        lastSkin=n; lastPrice=price;
+        double qty=Math.max(1,num(qtyField));
+        double net=price*(1-Math.max(0,Math.min(99,fee))/100);
+        double pct=buy>0?(net-buy)/buy*100:0;
+        signalText=null;
+        prefs.edit().putString("last_skin",n).putString("last_price",String.valueOf(price)).apply();
+        addHistory(n,price);
+        renderAnalysisInline(price,buy,qty,fee,pct);
+        toast("Расчёт обновлён");
+    }
+    private void renderAnalysisInline(double price,double buy,double qty,double fee,double pct){
+        body.removeViews(body.getChildCount()-1,1);
+        showAnalysisResult();
+    }
+    private void showAnalysisResult(){
+        double price=lastPrice,buy=num(buyField),qty=Math.max(1,num(qtyField)),fee=num(feeField);
+        double net=price*(1-Math.max(0,Math.min(99,fee))/100);
+        double pnl=(net-buy)*qty, pct=buy>0?(net-buy)/buy*100:0;
+        LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
+        result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
+        result.addView(text(lastSkin,19,WHITE,true)); gap(result,8);
+        result.addView(text("Чистая цена после комиссии: "+fmt(net),13,MUTED,false)); gap(result,5);
+        result.addView(text("Изменение: "+(buy>0?fmtPct(pct):"нет цены покупки"),16,pct>=0?GREEN:RED,true)); gap(result,5);
+        result.addView(text("P/L для указанного количества: "+(buy>0?fmt(pnl):"—"),14,WHITE,true)); gap(result,12);
+        button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
+        button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
+        body.addView(result,lp(-1,-2)); gap(body,12);
+        LinearLayout history=column(); history.setBackground(bg(PANEL,0xFF25334B,18)); pad(history,15,14,15,14);
+        history.addView(text("PRICE HISTORY",10,CYAN,true)); gap(history,8);
+        JSONArray h=readHistory(lastSkin);
+        if(h.length()<2) history.addView(text("Для графика нужно минимум две сохранённые точки цены.",11,MUTED,false));
+        else { Chart v=new Chart(this,h); history.addView(v,lp(-1,150)); }
+        body.addView(history,lp(-1,-2));
+    }
+    private void portfolio(){
+        heading("MY ASSETS  /  03","Портфель","Локальный учёт покупок и оценка по последней введённой цене.");
+        JSONArray a=readArray("portfolio"); double total=0,cost=0;
+        for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null){double q=o.optDouble("qty",0);total+=q*o.optDouble("price",0);cost+=q*o.optDouble("buy",0);}}
+        rowMetric("ОЦЕНКА",""+fmt(total),CYAN,"ВЛОЖЕНО",""+fmt(cost),PURPLE);
+        body.addView(text("Результат считается только по сохранённым тобой ценам.",11,MUTED,false)); gap(body,14);
+        if(a.length()==0) empty("Портфель пока пуст","Открой Анализ и добавь предмет после заполнения цены и количества.");
+        for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null)itemCard(o,true);}
+    }
+    private void watchlist(){
+        heading("TRACKER  /  04","Избранное","Наблюдай за предметами и обновляй цены вручную.");
+        JSONArray a=readArray("watchlist");
+        if(a.length()==0) empty("Нет отслеживаемых скинов","Добавь предмет на экране Анализ.");
+        for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null)itemCard(o,false);}
+    }
+    private void itemCard(JSONObject o,boolean portfolioMode){
+        LinearLayout c=column(); c.setBackground(bg(PANEL,0xFF25334B,16)); pad(c,14,13,14,13);
+        String name=o.optString("name","Skin"); double price=o.optDouble("price",0);
+        c.addView(text(name,15,WHITE,true)); gap(c,6);
+        c.addView(text("Цена: "+(price>0?fmt(price):"не указана")+(portfolioMode?"   •   Кол-во: "+o.optDouble("qty",1):""),12,MUTED,false));
+        gap(c,10); row();
+        LinearLayout actions=row();
+        TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
+        View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
+        TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
+        c.addView(actions); update.setOnClickListener(v->{tab=1;render();if(skinField!=null)skinField.setText(name);});
+        del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
+        body.addView(c,lp(-1,-2)); gap(body,10);
+    }
+    private void empty(String title,String sub){
+        LinearLayout c=column(); c.setGravity(Gravity.CENTER); c.setBackground(bg(PANEL,0xFF25334B,18)); pad(c,18,25,18,25);
+        c.addView(text("◇",30,PURPLE,true)); TextView t=text(title,16,WHITE,true); t.setGravity(Gravity.CENTER); c.addView(t); gap(c,6);
+        TextView s=text(sub,11,MUTED,false); s.setGravity(Gravity.CENTER); c.addView(s);
+        body.addView(c,lp(-1,-2)); gap(body,12);
+    }
+    private void saveWatch(String name,double price){
+        try{JSONArray a=readArray("watchlist"); removeFrom(a,name); JSONObject o=new JSONObject();o.put("name",name);o.put("price",price);o.put("updated",System.currentTimeMillis());a.put(o);saveArray("watchlist",a);toast("Добавлено в избранное");}
+        catch(Exception e){toast("Не удалось сохранить");}
+    }
+    private void savePortfolio(String name,double price,double buy,double qty,double target){
+        if(buy<=0||qty<=0){toast("Для портфеля укажи цену покупки и количество");return;}
+        try{JSONArray a=readArray("portfolio");removeFrom(a,name);JSONObject o=new JSONObject();o.put("name",name);o.put("price",price);o.put("buy",buy);o.put("qty",qty);o.put("target",target);a.put(o);saveArray("portfolio",a);toast("Добавлено в портфель");}
+        catch(Exception e){toast("Не удалось сохранить");}
+    }
+    private void removeItem(String key,String name){JSONArray a=readArray(key);removeFrom(a,name);saveArray(key,a);toast("Удалено");}
+    private void removeFrom(JSONArray a,String name){for(int i=a.length()-1;i>=0;i--){JSONObject o=a.optJSONObject(i);if(o!=null&&name.equals(o.optString("name")))a.remove(i);}}
+    private JSONArray readArray(String key){try{return new JSONArray(prefs.getString(key,"[]"));}catch(Exception e){return new JSONArray();}}
+    private void saveArray(String key,JSONArray a){prefs.edit().putString(key,a.toString()).apply();}
+    private void addHistory(String name,double price){
+        try{JSONArray h=readHistory(name);JSONObject o=new JSONObject();o.put("t",System.currentTimeMillis());o.put("p",price);h.put(o);prefs.edit().putString("history_"+name,h.toString()).apply();}catch(Exception ignored){}
+    }
+    private JSONArray readHistory(String name){try{return new JSONArray(prefs.getString("history_"+name,"[]"));}catch(Exception e){return new JSONArray();}}
+    private double num(EditText e){if(e==null)return 0;try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
+    private String fmt(double v){return String.format(Locale.US,"%.2f",v);}
+    private String fmtPct(double v){return String.format(Locale.US,"%+.1f%%",v);}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+
+    private class Chart extends View{
+        Paint p=new Paint(3); JSONArray data;
+        Chart(Context c,JSONArray d){super(c);data=d;}
+        protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();p.setColor(0xFF25334B);p.setStrokeWidth(1);
+            for(int i=1;i<4;i++)c.drawLine(0,h*i/4,w,h*i/4,p);
+            int n=data.length();if(n<2)return;double min=Double.MAX_VALUE,max=-Double.MAX_VALUE;
+            for(int i=0;i<n;i++){double v=data.optJSONObject(i).optDouble("p");min=Math.min(min,v);max=Math.max(max,v);}
+            if(max<=min){max=min+1;}Path path=new Path();
+            for(int i=0;i<n;i++){float x=w*i/(n-1),y=(float)(h-8-(data.optJSONObject(i).optDouble("p")-min)/(max-min)*(h-16));if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
+            p.setColor(CYAN);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+            JSONObject last=data.optJSONObject(n-1);p.setColor(PURPLE);float y=(float)(h-8-(last.optDouble("p")-min)/(max-min)*(h-16));c.drawCircle(w-2,y,dp(4),p);
+        }
+    }
+}
