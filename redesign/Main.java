@@ -316,6 +316,7 @@ public class Main extends Activity {
         }catch(Exception ignored){}
     }
     private JSONArray readHistory(String name){try{return new JSONArray(prefs.getString("history_"+name,"[]"));}catch(Exception e){return new JSONArray();}}
+    private boolean finite(double value){return !Double.isNaN(value)&&!Double.isInfinite(value);}
     private double num(EditText e){if(e==null)return 0;try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
     private String fmt(double v){return String.format(Locale.US,"%.2f",v);}
     private String fmtPct(double v){return String.format(Locale.US,"%+.1f%%",v);}
@@ -402,7 +403,7 @@ public class Main extends Activity {
             JSONObject o=items.optJSONObject(i);
             if(o==null || o.optString("name","").trim().isEmpty())throw new IllegalArgumentException("Некорректная запись №"+(i+1));
             double price=o.optDouble("price",0), buy=o.optDouble("buy",0), qty=o.optDouble("qty",1), target=o.optDouble("target",0);
-            if(!Double.isFinite(price)||!Double.isFinite(buy)||!Double.isFinite(qty)||!Double.isFinite(target)||price<0||buy<0||qty<=0||target<0)
+            if(!finite(price)||!finite(buy)||!finite(qty)||!finite(target)||price<0||buy<0||qty<=0||target<0)
                 throw new IllegalArgumentException("Некорректные числа в записи №"+(i+1));
             if(portfolioMode && buy<=0)throw new IllegalArgumentException("У позиции нет цены покупки");
         }
@@ -555,7 +556,7 @@ public class Main extends Activity {
             int n=data.length();if(n<2)return;double min=Double.MAX_VALUE,max=-Double.MAX_VALUE;
             for(int i=0;i<n;i++){double v=data.optJSONObject(i).optDouble("p");min=Math.min(min,v);max=Math.max(max,v);}
             if(max<=min){max=min+1;}Path path=new Path();
-            for(int i=0;i<n;i++){JSONObject point=data.optJSONObject(i);if(point==null)continue;double value=point.optDouble("p",Double.NaN);if(!Double.isFinite(value))continue;float x=w*i/(n-1),y=(float)(h-8-(value-min)/(max-min)*(h-16));if(path.isEmpty())path.moveTo(x,y);else path.lineTo(x,y);}
+            boolean hasPoint=false;for(int i=0;i<n;i++){JSONObject point=data.optJSONObject(i);if(point==null)continue;double value=point.optDouble("p",Double.NaN);if(!finite(value))continue;float x=w*i/(n-1),y=(float)(h-8-(value-min)/(max-min)*(h-16));if(!hasPoint){path.moveTo(x,y);hasPoint=true;}else path.lineTo(x,y);}
             p.setColor(CYAN);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
             JSONObject last=null;for(int i=n-1;i>=0&&last==null;i--)last=data.optJSONObject(i);if(last!=null){p.setColor(PURPLE);float y=(float)(h-8-(last.optDouble("p")-min)/(max-min)*(h-16));c.drawCircle(w-2,y,dp(4),p);}
         }
