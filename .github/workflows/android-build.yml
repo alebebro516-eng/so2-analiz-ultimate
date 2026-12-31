@@ -22,8 +22,31 @@ jobs:
             echo "Missing Android source files. Upload SO2_Analiz_ULTIMATE_alpha_source.zip to the repository root."
             exit 1
           }
+          # Repair the malformed settings.gradle embedded in the uploaded archive.
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'SO2AnalizUltimate'
+          include ':app'
+          EOF
+          # Watchlist items may be saved by name even before a screenshot is analyzed.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/so2/app/Main.java')
+          s = p.read_text(encoding='utf-8')
+          old = 'if (n.length() == 0 || last == null) { toast("Сначала разбери скрин и введи название"); return; }'
+          new = 'if (n.length() == 0) { toast("Введи название скина"); return; }'
+          if old not in s:
+              raise SystemExit('Expected Watchlist validation was not found; refusing to patch.')
+          s = s.replace(old, new, 1)
+          s = s.replace('history(n, day + "\\n" + last);', 'history(n, day + "\\n" + (last == null ? "Цена не указана" : String.valueOf(last)));', 1)
+          s = s.replace('if (old != null) {', 'if (old != null && last != null) {', 1)
+          p.write_text(s, encoding='utf-8')
+          PY
           cat > gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Dandroid.useAndroidX=true -Dandroid.nonTransitiveRClass=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
           EOF
       - name: Inspect watchlist save handler
         run: |
