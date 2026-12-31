@@ -77,6 +77,7 @@ public class Main extends Activity {
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         nav=row(); nav.setBackground(bg(0xFF0D1422,0xFF1E2A40,0)); pad(nav,8,8,8,8);
         root.addView(nav,lp(-1,66));
+        setContentView(root);
         render();
     }
     private void card(LinearLayout parent,View child){
