@@ -22,6 +22,9 @@ jobs:
             echo "Missing Android source files. Upload SO2_Analiz_ULTIMATE_alpha_source.zip to the repository root."
             exit 1
           }
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8 -Dandroid.useAndroidX=true -Dandroid.nonTransitiveRClass=true
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
