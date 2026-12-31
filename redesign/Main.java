@@ -399,6 +399,9 @@ public class Main extends Activity {
     }
     private String pendingBackup;
     private void exportBackup(){
+        requestBackupPassword("Зашифровать резервную копию", password -> exportBackupWithPassword(password));
+    }
+    private void exportBackupWithPassword(char[] password){
         try{
             JSONObject root=new JSONObject(); root.put("format","so2-analiz-backup"); root.put("version",1);
             root.put("created",System.currentTimeMillis());
@@ -411,10 +414,30 @@ public class Main extends Activity {
                     data.put(key,value);
             }
             root.put("data",data);
+            byte[] encrypted=BackupCrypto.encrypt(root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),password);
+            JSONObject envelope=new JSONObject(); envelope.put("format","so2-analiz-encrypted-backup");
+            envelope.put("version",1); envelope.put("cipher","AES-256-GCM");
+            envelope.put("payload",BackupCrypto.toHex(encrypted));
             Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE,"so2-analiz-backup.json");
-            pendingBackup=root.toString(2); startActivityForResult(i,EXPORT_BACKUP);
-        }catch(Exception e){pendingBackup=null;toast("Не удалось подготовить копию");}
+            i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE,"so2-analiz-encrypted-backup.json");
+            pendingBackup=envelope.toString(2); startActivityForResult(i,EXPORT_BACKUP);
+        }catch(Exception e){pendingBackup=null;toast("Не удалось зашифровать копию: "+e.getMessage());}
+        finally{java.util.Arrays.fill(password,'\\0');}
+    }
+    private interface PasswordCallback { void accept(char[] password); }
+    private void requestBackupPassword(String title,PasswordCallback callback){
+        EditText field=new EditText(this);
+        field.setSingleLine(true); field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setHint("Не менее 10 символов");
+        LinearLayout box=column();pad(box,18,8,18,4);
+        box.addView(text("Пароль не сохраняется в приложении. Запомни его: без него копию нельзя будет открыть.",12,MUTED,false));
+        gap(box,10);box.addView(field,lp(-1,52));
+        new AlertDialog.Builder(this).setTitle(title).setView(box)
+            .setNegativeButton("Отмена",null).setPositiveButton("Продолжить",(d,w)->{
+                String value=field.getText().toString();
+                if(value.length()<10){toast("Пароль должен содержать минимум 10 символов");return;}
+                callback.accept(value.toCharArray());
+            }).show();
     }
     private void importBackup(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -426,7 +449,25 @@ public class Main extends Activity {
             if(in==null)throw new IllegalStateException("Файл недоступен");
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
             byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1){if(bytes.size()+n>5*1024*1024)throw new IllegalArgumentException("Файл слишком большой");bytes.write(buf,0,n);}
-            JSONObject root=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+            String raw=new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
+            JSONObject envelope=new JSONObject(raw);
+            if("so2-analiz-encrypted-backup".equals(envelope.optString("format"))){
+                if(envelope.optInt("version")!=1||!"AES-256-GCM".equals(envelope.optString("cipher")))throw new IllegalArgumentException("Неподдерживаемое шифрование");
+                String payload=envelope.optString("payload","");
+                requestBackupPassword("Расшифровать резервную копию",password->{
+                    try{
+                        byte[] plain=BackupCrypto.decrypt(BackupCrypto.fromHex(payload),password);
+                        if(plain.length>5*1024*1024)throw new IllegalArgumentException("Расшифрованный файл слишком большой");
+                        restoreBackupJson(new String(plain,java.nio.charset.StandardCharsets.UTF_8));
+                    }catch(Exception e){toast("Не удалось расшифровать: неверный пароль или повреждённый файл");}
+                    finally{java.util.Arrays.fill(password,'\\0');}
+                });
+            }else restoreBackupJson(raw);
+        }catch(Exception e){toast("Не удалось открыть копию: "+e.getMessage());}
+    }
+    private void restoreBackupJson(String raw){
+        try{
+            JSONObject root=new JSONObject(raw);
             if(!"so2-analiz-backup".equals(root.optString("format")) || root.optInt("version")!=1)throw new IllegalArgumentException("Неподдерживаемый формат копии");
             JSONObject data=root.optJSONObject("data"); if(data==null)throw new IllegalArgumentException("В копии нет данных");
             JSONArray portfolio=new JSONArray(data.optString("portfolio","[]"));
