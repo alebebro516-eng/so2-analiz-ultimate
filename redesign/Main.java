@@ -250,7 +250,7 @@ public class Main extends Activity {
     private void updateTrackedPrices(String name,double price){
         for(String key:new String[]{"watchlist","portfolio"}){
             JSONArray a=readArray(key); boolean changed=false;
-            for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&name.equals(o.optString("name"))){o.put("price",price);o.put("updated",System.currentTimeMillis());changed=true;}}
+            for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&name.equals(o.optString("name"))){try{o.put("price",price);o.put("updated",System.currentTimeMillis());changed=true;}catch(Exception ignored){}}}
             if(changed)saveArray(key,a);
         }
     }
