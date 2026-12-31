@@ -166,7 +166,8 @@ public class Main extends Activity {
                 render(); toast("Настройки сохранены");
             }).show();
     }
-\n    private void dashboard(){
+
+    private void dashboard(){
         heading("MARKET INTELLIGENCE  /  01","Твой рынок скинов","Анализируй цены. Следи за риском. Решай сам.");
         LinearLayout hero=column(); hero.setBackground(bg(0xFF131C31,0xFF38506F,20)); pad(hero,18,18,18,18);
         TextView tag=text("SO2  •  ANALYTICS TERMINAL",10,CYAN,true); hero.addView(tag); gap(hero,12);
@@ -397,6 +398,7 @@ public class Main extends Activity {
             java.util.Map<String,?> all=prefs.getAll();
             for(String key:all.keySet()){
                 Object value=all.get(key);
+                if(!allowedBackupKey(key))continue;
                 if(value instanceof String || value instanceof Boolean || value instanceof Integer || value instanceof Long || value instanceof Float)
                     data.put(key,value);
             }
