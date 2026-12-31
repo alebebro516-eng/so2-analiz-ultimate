@@ -146,7 +146,7 @@ public class Main extends Activity {
         heading("PRICE LAB  /  02","Анализ предмета","Введи цену из официального игрового рынка или своего источника.");
         LinearLayout form=column(); form.setBackground(bg(PANEL,0xFF25334B,18)); pad(form,16,16,16,16);
         form.addView(text("ПАРАМЕТРЫ СКИНА",11,CYAN,true)); gap(form,14);
-        button(form,"РАСПОЗНАТЬ ГРАФИК ПО СКРИНШОТУ",PURPLE,()->pickScreenshot());
+        button(form,"РАСПОЗНАТЬ СКРИНШОТ РЫНКА / ГРАФИК",PURPLE,()->pickScreenshot());
         label(form,"НАЗВАНИЕ"); skinField=field(form,"Например, AKR «Tiger»",false);
         label(form,"ТЕКУЩАЯ ЦЕНА"); priceField=field(form,"Цена сейчас",true);
         label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true);
@@ -283,7 +283,7 @@ public class Main extends Activity {
                         try {
                             final float sx = bitmap.getWidth() / 2340f;
                             final float sy = bitmap.getHeight() / 1080f;
-                            graph = Chart.auto((x,y) -> bitmap.getPixel(
+                            graph = so2.app.Chart.auto((x,y) -> bitmap.getPixel(
                                 Math.max(0, Math.min(bitmap.getWidth()-1, (int)(x*sx))),
                                 Math.max(0, Math.min(bitmap.getHeight()-1, (int)(y*sy)))));
                         } catch (Exception ignored) { graph = null; }
