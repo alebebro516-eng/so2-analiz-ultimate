@@ -197,10 +197,10 @@ public class Main extends Activity {
         String n=skinField.getText().toString().trim();
         double price=num(priceField), buy=num(buyField), fee=num(feeField);
         if(n.isEmpty()||price<=0){toast("Введи название и текущую цену");return;}
-        lastSkin=n; lastPrice=price;
-        double qty=num(qtyField);
+        double qty=num(qtyField), target=num(targetField);
         if(qty<=0){toast("Количество должно быть больше нуля");return;}
-        if(buy<0||fee<0||fee>=100||num(targetField)<0){toast("Проверь цену покупки, цель и комиссию");return;}
+        if(buy<0||fee<0||fee>=100||target<0){toast("Проверь цену покупки, цель и комиссию");return;}
+        lastSkin=n; lastPrice=price;
         double net=price*(1-fee/100);
         double pct=buy>0?(net-buy)/buy*100:0;
         signalText=null;
