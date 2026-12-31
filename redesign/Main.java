@@ -100,7 +100,7 @@ public class Main extends Activity {
         TextView logo=text("SO2",24,CYAN,true); header.addView(logo,lp(-2,42));
         TextView name=text("  ANALIZ",18,WHITE,true); header.addView(name);
         View spacer=new View(this); header.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
-        TextView live=text("●  LOCAL DATA",10,MUTED,true); header.addView(live);
+        TextView live=text("●  LOCAL DATA",10,MUTED,true); header.addView(live);\n        TextView settings=text("  ⚙",22,CYAN,true); header.addView(settings); settings.setOnClickListener(v->openSettings());
         root.addView(header);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         body=column(); pad(body,18,8,18,22); scroll.addView(body);
@@ -140,7 +140,25 @@ public class Main extends Activity {
         TextView t=text(title,26,WHITE,true); body.addView(t); gap(body,5);
         TextView s=text(sub,12,MUTED,false); body.addView(s); gap(body,18);
     }
-    private void dashboard(){
+
+    private void openSettings(){
+        LinearLayout panel=column(); pad(panel,18,8,18,4);
+        panel.addView(text("ПЕРСОНАЛИЗАЦИЯ АНАЛИТИКИ",10,CYAN,true)); gap(panel,8);
+        panel.addView(text("Через сколько дней без обновления считать цену устаревшей?",12,WHITE,false)); gap(panel,6);
+        Spinner stale=new Spinner(this);
+        String[] choices={"1 день","3 дня","7 дней","14 дней","30 дней"};
+        stale.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,choices));
+        int[] days={1,3,7,14,30}; int selected=2, saved=prefs.getInt("stale_days",7);
+        for(int i=0;i<days.length;i++)if(days[i]==saved)selected=i;
+        stale.setSelection(selected); panel.addView(stale,lp(-1,48)); gap(panel,12);
+        panel.addView(text("Порог применяется к предупреждениям Copilot и проверке актуальности. Данные остаются на устройстве.",11,MUTED,false));
+        new AlertDialog.Builder(this).setTitle("SO2 • Настройки").setView(panel)
+            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{
+                prefs.edit().putInt("stale_days",days[stale.getSelectedItemPosition()]).apply();
+                render(); toast("Настройки сохранены");
+            }).show();
+    }
+\n    private void dashboard(){
         heading("MARKET INTELLIGENCE  /  01","Твой рынок скинов","Анализируй цены. Следи за риском. Решай сам.");
         LinearLayout hero=column(); hero.setBackground(bg(0xFF131C31,0xFF38506F,20)); pad(hero,18,18,18,18);
         TextView tag=text("SO2  •  ANALYTICS TERMINAL",10,CYAN,true); hero.addView(tag); gap(hero,12);
@@ -165,7 +183,7 @@ public class Main extends Activity {
         View sp=new View(this); top.addView(sp,new LinearLayout.LayoutParams(0,1,1)); top.addView(text("LOCAL AI",9,PURPLE,true)); c.addView(top); gap(c,9);
         c.addView(text("Персональный аналитик портфеля",17,WHITE,true)); gap(c,6);
         c.addView(text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),12,MUTED,false)); gap(c,10);
-        java.util.ArrayList<String> insights=So2Agent.insights(readArray("portfolio"),readArray("watchlist"));
+        java.util.ArrayList<String> insights=So2Agent.insights(readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7));
         for(int i=0;i<Math.min(2,insights.size());i++){c.addView(text("• "+insights.get(i),11,i==0?WHITE:MUTED,false));gap(c,5);}
         button(c,"ОБСУДИТЬ С АГЕНТОМ  →",PURPLE,()->openAgentDialog()); body.addView(c,lp(-1,-2)); gap(body,16);
     }
@@ -175,7 +193,7 @@ public class Main extends Activity {
         EditText question=new EditText(this); question.setSingleLine(false); question.setMinLines(2); question.setTextColor(WHITE); question.setHintTextColor(MUTED); question.setHint("Например: что происходит с моим портфелем?"); question.setBackground(bg(PANEL2,0xFF2A3B56,12)); pad(question,12,8,12,8); panel.addView(question,lp(-1,-2)); gap(panel,10);
         TextView answer=text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),13,WHITE,false); answer.setBackground(bg(PANEL,0xFF25334B,12)); pad(answer,12,12,12,12); panel.addView(answer,lp(-1,-2));
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SO2 Copilot").setView(panel).setNegativeButton("Закрыть",null).setPositiveButton("Спросить",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String q=question.getText().toString().trim(); if(q.isEmpty()){question.setError("Напиши вопрос");return;} answer.setText(So2Agent.answer(q,readArray("portfolio"),readArray("watchlist")));})); dialog.show();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String q=question.getText().toString().trim(); if(q.isEmpty()){question.setError("Напиши вопрос");return;} answer.setText(So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7)));})); dialog.show();
     }
     private void rowMetric(String a,String av,int ac,String b,String bv,int bc){
         LinearLayout r=row(); metric(r,a,av,ac); View sp=new View(this); r.addView(sp,new LinearLayout.LayoutParams(0,1,1)); metric(r,b,bv,bc); body.addView(r); gap(body,16);
