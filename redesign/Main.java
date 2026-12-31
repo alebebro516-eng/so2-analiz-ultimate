@@ -556,9 +556,9 @@ public class Main extends Activity {
             int n=data.length();if(n<2)return;double min=Double.MAX_VALUE,max=-Double.MAX_VALUE;
             for(int i=0;i<n;i++){double v=data.optJSONObject(i).optDouble("p");min=Math.min(min,v);max=Math.max(max,v);}
             if(max<=min){max=min+1;}Path path=new Path();
-            for(int i=0;i<n;i++){float x=w*i/(n-1),y=(float)(h-8-(data.optJSONObject(i).optDouble("p")-min)/(max-min)*(h-16));if(i==0)path.moveTo(x,y);else path.lineTo(x,y);}
+            for(int i=0;i<n;i++){JSONObject point=data.optJSONObject(i);if(point==null)continue;double value=point.optDouble("p",Double.NaN);if(!Double.isFinite(value))continue;float x=w*i/(n-1),y=(float)(h-8-(value-min)/(max-min)*(h-16));if(path.isEmpty())path.moveTo(x,y);else path.lineTo(x,y);}
             p.setColor(CYAN);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
-            JSONObject last=data.optJSONObject(n-1);p.setColor(PURPLE);float y=(float)(h-8-(last.optDouble("p")-min)/(max-min)*(h-16));c.drawCircle(w-2,y,dp(4),p);
+            JSONObject last=null;for(int i=n-1;i>=0&&last==null;i--)last=data.optJSONObject(i);if(last!=null){p.setColor(PURPLE);float y=(float)(h-8-(last.optDouble("p")-min)/(max-min)*(h-16));c.drawCircle(w-2,y,dp(4),p);}
         }
     }
 }
