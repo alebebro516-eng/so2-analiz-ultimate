@@ -1,5 +1,6 @@
 package so2.app;
 
+import android.graphics.drawable.GradientDrawable;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Canvas;
