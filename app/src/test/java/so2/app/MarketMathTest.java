@@ -12,7 +12,9 @@ public class MarketMathTest {
         assertFalse(MarketMath.validInputs(10,10,0,0,0));
         assertFalse(MarketMath.validInputs(10,10,1,0,100));
         assertFalse(MarketMath.validInputs(Double.NaN,10,1,0,0));
-        assertFalse(MarketMath.validInputs(10,10,1,0,Double.POSITIVE_INFINITY));\n        assertFalse(MarketMath.validInputs(1.0e13,10,1,0,0));\n        assertFalse(MarketMath.validInputs(10,10,1.0e7,0,0));
+        assertFalse(MarketMath.validInputs(10,10,1,0,Double.POSITIVE_INFINITY));
+        assertFalse(MarketMath.validInputs(1.0e13,10,1,0,0));
+        assertFalse(MarketMath.validInputs(10,10,1.0e7,0,0));
     }
     @Test public void appliesFeeBeforeProfit() {
         assertEquals(9.5,MarketMath.netPrice(10,5),0.000001);
