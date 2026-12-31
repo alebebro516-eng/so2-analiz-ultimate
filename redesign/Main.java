@@ -44,6 +44,7 @@ public class Main extends Activity {
     private TextView signalText, pnlText;
     private String lastSkin="";
     private double lastPrice=0;
+    private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
     private static final int PICK_SCREENSHOT=4102;
 
@@ -109,7 +110,7 @@ public class Main extends Activity {
         for(int i=0;i<4;i++){ final int n=i; LinearLayout item=column(); item.setGravity(Gravity.CENTER);
             TextView t=text(labels[i],11,i==tab?CYAN:MUTED,true); t.setGravity(Gravity.CENTER);
             item.addView(t,lp(-1,48)); nav.addView(item,new LinearLayout.LayoutParams(0,-1,1));
-            item.setOnClickListener(v->{tab=n;render();}); }
+            item.setOnClickListener(v->{if(tab==1)captureAnalysisInputs();tab=n;render();}); }
     }
     private void heading(String eyebrow,String title,String sub){
         TextView e=text(eyebrow,10,CYAN,true); body.addView(e); gap(body,5);
@@ -147,19 +148,29 @@ public class Main extends Activity {
         LinearLayout form=column(); form.setBackground(bg(PANEL,0xFF25334B,18)); pad(form,16,16,16,16);
         form.addView(text("ПАРАМЕТРЫ СКИНА",11,CYAN,true)); gap(form,14);
         button(form,"РАСПОЗНАТЬ СКРИНШОТ РЫНКА / ГРАФИК",PURPLE,()->pickScreenshot());
-        label(form,"НАЗВАНИЕ"); skinField=field(form,"Например, AKR «Tiger»",false);
-        label(form,"ТЕКУЩАЯ ЦЕНА"); priceField=field(form,"Цена сейчас",true);
-        label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true);
-        label(form,"КОЛИЧЕСТВО"); qtyField=field(form,"1",false); qtyField.setText("1");
-        label(form,"ЦЕЛЕВАЯ ЦЕНА"); targetField=field(form,"Необязательно",true);
-        label(form,"КОМИССИЯ, %"); feeField=field(form,"Укажи комиссию, если известна",true); feeField.setText("0");
+        label(form,"НАЗВАНИЕ"); skinField=field(form,"Например, AKR «Tiger»",false); skinField.setText(formSkin);
+        label(form,"ТЕКУЩАЯ ЦЕНА"); priceField=field(form,"Цена сейчас",true); priceField.setText(formPrice);
+        label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true); buyField.setText(formBuy);
+        label(form,"КОЛИЧЕСТВО"); qtyField=field(form,"1",false); qtyField.setText(formQty.isEmpty()?"1":formQty);
+        label(form,"ЦЕЛЕВАЯ ЦЕНА"); targetField=field(form,"Необязательно",true); targetField.setText(formTarget);
+        label(form,"КОМИССИЯ, %"); feeField=field(form,"Укажи комиссию, если известна",true); feeField.setText(formFee.isEmpty()?"0":formFee);
         button(form,"РАССЧИТАТЬ АНАЛИЗ",CYAN,()->calculate());
         body.addView(form,lp(-1,-2)); gap(body,12);
         if(!lastSkin.isEmpty()) showAnalysisResult();
         TextView note=text("Прогноз не является гарантией. Без истории котировок приложение не рисует фиктивный график.",11,MUTED,false);
         body.addView(note);
     }
+    private void captureAnalysisInputs(){
+        if(skinField!=null)formSkin=skinField.getText().toString();
+        if(priceField!=null)formPrice=priceField.getText().toString();
+        if(buyField!=null)formBuy=buyField.getText().toString();
+        if(qtyField!=null)formQty=qtyField.getText().toString();
+        if(targetField!=null)formTarget=targetField.getText().toString();
+        if(feeField!=null)formFee=feeField.getText().toString();
+    }
+
     private void calculate(){
+        captureAnalysisInputs();
         String n=skinField.getText().toString().trim();
         double price=num(priceField), buy=num(buyField), fee=num(feeField);
         if(n.isEmpty()||price<=0){toast("Введи название и текущую цену");return;}
@@ -170,12 +181,9 @@ public class Main extends Activity {
         signalText=null;
         prefs.edit().putString("last_skin",n).putString("last_price",String.valueOf(price)).apply();
         addHistory(n,price);
-        renderAnalysisInline(price,buy,qty,fee,pct);
+        updateTrackedPrices(n,price);
+        render();
         toast("Расчёт обновлён");
-    }
-    private void renderAnalysisInline(double price,double buy,double qty,double fee,double pct){
-        body.removeViews(body.getChildCount()-1,1);
-        showAnalysisResult();
     }
     private void showAnalysisResult(){
         double price=lastPrice,buy=num(buyField),qty=Math.max(1,num(qtyField)),fee=num(feeField);
@@ -238,6 +246,13 @@ public class Main extends Activity {
         c.addView(text("◇",30,PURPLE,true)); TextView t=text(title,16,WHITE,true); t.setGravity(Gravity.CENTER); c.addView(t); gap(c,6);
         TextView s=text(sub,11,MUTED,false); s.setGravity(Gravity.CENTER); c.addView(s);
         body.addView(c,lp(-1,-2)); gap(body,12);
+    }
+    private void updateTrackedPrices(String name,double price){
+        for(String key:new String[]{\"watchlist\",\"portfolio\"}){
+            JSONArray a=readArray(key); boolean changed=false;
+            for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null&&name.equals(o.optString(\"name\"))){o.put(\"price\",price);o.put(\"updated\",System.currentTimeMillis());changed=true;}}
+            if(changed)saveArray(key,a);
+        }
     }
     private void saveWatch(String name,double price){
         try{JSONArray a=readArray("watchlist"); removeFrom(a,name); JSONObject o=new JSONObject();o.put("name",name);o.put("price",price);o.put("updated",System.currentTimeMillis());a.put(o);saveArray("watchlist",a);toast("Добавлено в избранное");}
@@ -315,6 +330,7 @@ public class Main extends Activity {
             }
         }
         lastOcrPrices = graph!=null && graph.length>1 ? graph : null;
+        lastSkin="";
         if(candidates.isEmpty() && prices.isEmpty() && lastOcrPrices==null){
             toast("Не удалось распознать данные. Попробуй более чёткий скриншот."); return;
         }
@@ -324,7 +340,6 @@ public class Main extends Activity {
             if(!candidates.isEmpty()){
                 String chosen=candidates.get(0);
                 if(skinField!=null)skinField.setText(chosen);
-                lastSkin=chosen;
             }
             Double value=firstPrice(prices);
             if(value!=null && priceField!=null)priceField.setText(fmt(value));
@@ -334,7 +349,6 @@ public class Main extends Activity {
             new AlertDialog.Builder(this).setTitle("Выбери название скина")
                 .setItems(choices,(dialog,which)->{
                     if(skinField!=null)skinField.setText(choices[which]);
-                    lastSkin=choices[which];
                     Double value=firstPrice(prices);
                     if(value!=null && priceField!=null)priceField.setText(fmt(value));
                     toast("Название выбрано — проверь цену");
