@@ -1,0 +1,35 @@
+package so2.app;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class So2AgentTest {
+    private JSONArray portfolio() throws Exception {
+        JSONArray a=new JSONArray();
+        a.put(new JSONObject().put("name","AKR Tiger").put("price",12).put("buy",10).put("qty",2).put("target",13).put("updated",System.currentTimeMillis()));
+        a.put(new JSONObject().put("name","M4 Night").put("price",8).put("buy",10).put("qty",1).put("target",8.3).put("updated",1));
+        return a;
+    }
+    @Test public void summaryCalculatesPortfolioValueAndProfit() throws Exception {
+        String s=So2Agent.summary(portfolio(),new JSONArray().put(new JSONObject().put("name","Knife")));
+        assertTrue(s.contains("оценка 32.00"));
+        assertTrue(s.contains("вложено 30.00"));
+        assertTrue(s.contains("P/L +2.00"));
+    }
+    @Test public void insightsFlagLossTargetProximityAndOldPrices() throws Exception {
+        String s=So2Agent.insights(portfolio(),new JSONArray()).toString();
+        assertTrue(s.contains("убыточные позиции"));
+        assertTrue(s.contains("пределах 5%"));
+        assertTrue(s.contains("больше 7 дней"));
+    }
+    @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
+        String s=So2Agent.answer("Что купить?",portfolio(),new JSONArray());
+        assertTrue(s.contains("без проверенной рыночной истории"));
+    }
+    @Test public void nullCollectionsAreHandled() {
+        assertNotNull(So2Agent.summary(null,null));
+        assertFalse(So2Agent.insights(null,null).isEmpty());
+    }
+}
