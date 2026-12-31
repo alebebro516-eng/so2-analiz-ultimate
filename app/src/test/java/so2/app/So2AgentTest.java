@@ -38,7 +38,7 @@ public class So2AgentTest {
     }
     @Test public void riskAnswerUsesRealLineBreaks() throws Exception {
         String answer=So2Agent.answer("Какие риски?",portfolio(),new JSONArray());
-        assertTrue(answer.contains("\\n• "));
+        assertTrue(answer.contains("\n• "));
         assertFalse(answer.contains("\\\\n• "));
     }
     @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
