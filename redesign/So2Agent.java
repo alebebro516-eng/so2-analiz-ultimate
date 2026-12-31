@@ -23,8 +23,9 @@ public final class So2Agent {
         return String.format(Locale.US,"В портфеле: %d позиций · оценка %.2f · вложено %.2f · P/L %+.2f (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
             valid,value,cost,pnl,pct,watchlist==null?0:watchlist.length());
     }
-    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){ return insights(portfolio,watchlist,7); }
-    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist,int staleDays){
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){ return insights(portfolio,watchlist,7,5); }
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist,int staleDays){ return insights(portfolio,watchlist,staleDays,5); }
+    public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist,int staleDays,int nearTargetPercent){
         ArrayList<String> out=new ArrayList<>(); int losses=0,hits=0,missing=0,nearTargets=0,stale=0,unknownAge=0;
         double totalPnl=0,largestLoss=0; String largestLossName="";
         long now=System.currentTimeMillis(), week=Math.max(1,staleDays)*24L*60L*60L*1000L;
@@ -38,12 +39,12 @@ public final class So2Agent {
             double pnl=(p-b)*q; totalPnl+=pnl;
             if(pnl<0){losses++;if(pnl<largestLoss){largestLoss=pnl;largestLossName=name;}}
             if(t>0&&p>=t){hits++;out.add(name+": достигнута целевая цена (по последней сохранённой котировке).");}
-            else if(t>0&&p<t&&p>=t*0.95)nearTargets++;
+            else if(t>0&&p<t&&p>=t*(1.0-Math.max(1,Math.min(50,nearTargetPercent))/100.0))nearTargets++;
         }
         if(losses>0)out.add("Есть убыточные позиции: "+losses+". Проверь актуальность цен и размер риска.");
         if(!largestLossName.isEmpty())out.add("Наибольший текущий убыток: "+largestLossName+" ("+String.format(Locale.US,"%.2f",largestLoss)+").");
-        if(nearTargets>0)out.add(nearTargets+" позиций находятся в пределах 5% от целевой цены.");
-        if(stale>0)out.add(stale+" ценам портфеля больше 7 дней — обнови их перед решениями.");
+        if(nearTargets>0)out.add(nearTargets+" позиций находятся в пределах "+Math.max(1,Math.min(50,nearTargetPercent))+"% от целевой цены.");
+        if(stale>0)out.add(stale+" ценам портфеля больше "+Math.max(1,staleDays)+" дней — обнови их перед решениями.");
         if(unknownAge>0)out.add("Для "+unknownAge+" позиций неизвестна дата обновления цены.");
         if(hits==0&&portfolio!=null&&portfolio.length()>0)out.add("Целевые цены пока не достигнуты или не заданы.");
         if(missing>0)out.add("Для "+missing+" позиций не хватает корректной цены для расчёта.");
