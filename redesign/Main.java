@@ -278,8 +278,17 @@ public class Main extends Activity {
             TextRecognizer recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
             recognizer.process(InputImage.fromBitmap(bitmap,0))
                 .addOnSuccessListener(this, result -> {
-                    try { handleMarketScreenshot(result,bitmap); }
-                    finally { bitmap.recycle(); recognizer.close(); }
+                    try {
+                        double[] graph = null;
+                        try {
+                            final float sx = bitmap.getWidth() / 2340f;
+                            final float sy = bitmap.getHeight() / 1080f;
+                            graph = Chart.auto((x,y) -> bitmap.getPixel(
+                                Math.max(0, Math.min(bitmap.getWidth()-1, (int)(x*sx))),
+                                Math.max(0, Math.min(bitmap.getHeight()-1, (int)(y*sy)))));
+                        } catch (Exception ignored) { graph = null; }
+                        handleMarketScreenshot(result,bitmap,graph);
+                    } finally { bitmap.recycle(); recognizer.close(); }
                 })
                 .addOnFailureListener(this, error -> {
                     bitmap.recycle(); recognizer.close();
@@ -288,26 +297,26 @@ public class Main extends Activity {
         }catch(Exception e){toast("Ошибка чтения скриншота: "+(e.getMessage()==null?"неподдерживаемый файл":e.getMessage()));}
     }
 
-    private void handleMarketScreenshot(Text result,Bitmap bitmap){
+    private void handleMarketScreenshot(Text result,Bitmap bitmap,double[] graph){
         java.util.ArrayList<String> candidates=new java.util.ArrayList<>();
         java.util.ArrayList<String> prices=new java.util.ArrayList<>();
-        StringBuilder all=new StringBuilder();
         for(Text.TextBlock block:result.getTextBlocks()){
             for(Text.Line line:block.getLines()){
                 String value=line.getText().trim();
                 if(value.isEmpty())continue;
-                all.append(value).append("\n");
                 String normalized=value.replaceAll("\\s+","");
-                if(normalized.matches(".*\\d+[.,]\\d{1,4}.*") || normalized.matches(".*\\d{2,}.*"))
+                if(normalized.matches(".*\\d{1,6}[.,]\\d{1,4}.*"))
                     prices.add(value);
+                String lower=value.toLowerCase(Locale.ROOT);
                 if(value.length()>=4 && value.length()<=64 &&
                    !value.matches(".*\\d{2,}.*") &&
-                   !value.toLowerCase(Locale.ROOT).matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название).*"))
+                   !lower.matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название|standoff|stand off).*"))
                     candidates.add(value);
             }
         }
-        if(candidates.isEmpty() && prices.isEmpty()){
-            toast("Текст не найден. Попробуй скриншот с названием предмета и ценой."); return;
+        lastOcrPrices = graph!=null && graph.length>1 ? graph : null;
+        if(candidates.isEmpty() && prices.isEmpty() && lastOcrPrices==null){
+            toast("Не удалось распознать данные. Попробуй более чёткий скриншот."); return;
         }
         tab=1; render();
         final String[] choices=candidates.toArray(new String[0]);
@@ -317,31 +326,35 @@ public class Main extends Activity {
                 if(skinField!=null)skinField.setText(chosen);
                 lastSkin=chosen;
             }
-            if(!prices.isEmpty() && priceField!=null){
-                Double value=firstPrice(prices);
-                if(value!=null && value>0)priceField.setText(fmt(value));
-            }
-            toast("Данные со скриншота заполнены — проверь перед расчётом");
+            Double value=firstPrice(prices);
+            if(value!=null && priceField!=null)priceField.setText(fmt(value));
+            toast("Распознавание завершено — проверь название и цену");
         };
         if(choices.length>1){
             new AlertDialog.Builder(this).setTitle("Выбери название скина")
                 .setItems(choices,(dialog,which)->{
                     if(skinField!=null)skinField.setText(choices[which]);
                     lastSkin=choices[which];
-                    if(!prices.isEmpty() && priceField!=null){Double v=firstPrice(prices);if(v!=null&&v>0)priceField.setText(fmt(v));}
-                    toast("Название и цена распознаны — проверь поля");
+                    Double value=firstPrice(prices);
+                    if(value!=null && priceField!=null)priceField.setText(fmt(value));
+                    toast("Название выбрано — проверь цену");
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
-        if(!candidates.isEmpty() && skinField!=null)skinField.setText(candidates.get(0));
-        if(!prices.isEmpty() && priceField!=null){Double v=firstPrice(prices);if(v!=null&&v>0)priceField.setText(fmt(v));}
-        TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()+" строк с цифрами. Проверь распознанные поля перед сохранением.",11,MUTED,false);
+        TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()
+            +" десятичных цен. "+(lastOcrPrices!=null?"График распознан. ":"")
+            +"Проверь поля перед расчётом.",11,MUTED,false);
         body.addView(summary);
     }
 
     private Double firstPrice(java.util.ArrayList<String> lines){
+        // Не подставляем целые числа (номер лота, количество, дату) как цену.
+        java.util.regex.Pattern pattern=java.util.regex.Pattern.compile("(\\d{1,6}[.,]\\d{1,4})");
         for(String line:lines){
-            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d{1,6}(?:[.,]\\d{1,4})?)").matcher(line.replace(" ",""));
-            if(m.find())try{return Double.parseDouble(m.group(1).replace(',','.'));}catch(Exception ignored){}
+            java.util.regex.Matcher m=pattern.matcher(line.replace(" ",""));
+            if(m.find())try{
+                double value=Double.parseDouble(m.group(1).replace(',','.'));
+                if(value>0)return value;
+            }catch(Exception ignored){}
         }
         return null;
     }
