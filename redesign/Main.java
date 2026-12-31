@@ -196,13 +196,12 @@ public class Main extends Activity {
         captureAnalysisInputs();
         String n=skinField.getText().toString().trim();
         double price=num(priceField), buy=num(buyField), fee=num(feeField);
-        if(n.isEmpty()||price<=0){toast("Введи название и текущую цену");return;}
+        if(n.isEmpty()){toast("Введи название предмета");return;}
         double qty=num(qtyField), target=num(targetField);
-        if(qty<=0){toast("Количество должно быть больше нуля");return;}
-        if(buy<0||fee<0||fee>=100||target<0){toast("Проверь цену покупки, цель и комиссию");return;}
+        if(!MarketMath.validInputs(price,buy,qty,target,fee)){toast("Проверь цену, количество, цель и комиссию");return;}
         lastSkin=n; lastPrice=price;
-        double net=price*(1-fee/100);
-        double pct=buy>0?(net-buy)/buy*100:0;
+        double net=MarketMath.netPrice(price,fee);
+        double pct=MarketMath.percentChange(net,buy);
         signalText=null;
         prefs.edit().putString("last_skin",n).putString("last_price",String.valueOf(price)).apply();
         addHistory(n,price);
@@ -212,8 +211,8 @@ public class Main extends Activity {
     }
     private void showAnalysisResult(){
         double price=lastPrice,buy=num(buyField),qty=Math.max(0,num(qtyField)),fee=Math.max(0,Math.min(99.99,num(feeField)));
-        double net=price*(1-fee/100);
-        double pnl=(net-buy)*qty, pct=buy>0?(net-buy)/buy*100:0;
+        double net=MarketMath.netPrice(price,fee);
+        double pnl=MarketMath.totalPnl(net,buy,qty), pct=MarketMath.percentChange(net,buy);
         LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
         result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
         result.addView(text(lastSkin,19,WHITE,true)); gap(result,8);
