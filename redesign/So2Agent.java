@@ -24,18 +24,26 @@ public final class So2Agent {
             valid,value,cost,pnl,pct,watchlist==null?0:watchlist.length());
     }
     public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){
-        ArrayList<String> out=new ArrayList<>(); int losses=0,hits=0,missing=0;
-        double totalPnl=0;
+        ArrayList<String> out=new ArrayList<>(); int losses=0,hits=0,missing=0,nearTargets=0,stale=0,unknownAge=0;
+        double totalPnl=0,largestLoss=0; String largestLossName="";
+        long now=System.currentTimeMillis(), week=7L*24L*60L*60L*1000L;
         if(portfolio!=null)for(int i=0;i<portfolio.length();i++){
             JSONObject o=portfolio.optJSONObject(i); if(o==null)continue;
             String name=o.optString("name","Без названия");
             double p=number(o,"price",0),b=number(o,"buy",0),q=number(o,"qty",1),t=number(o,"target",0);
+            long updated=o.optLong("updated",0);
+            if(updated<=0)unknownAge++; else if(updated<=now && now-updated>week)stale++;
             if(b<=0||q<=0||p<=0){missing++;continue;}
             double pnl=(p-b)*q; totalPnl+=pnl;
-            if(pnl<0)losses++;
+            if(pnl<0){losses++;if(pnl<largestLoss){largestLoss=pnl;largestLossName=name;}}
             if(t>0&&p>=t){hits++;out.add(name+": достигнута целевая цена (по последней сохранённой котировке).");}
+            else if(t>0&&p<t&&p>=t*0.95)nearTargets++;
         }
         if(losses>0)out.add("Есть убыточные позиции: "+losses+". Проверь актуальность цен и размер риска.");
+        if(!largestLossName.isEmpty())out.add("Наибольший текущий убыток: "+largestLossName+" ("+String.format(Locale.US,"%.2f",largestLoss)+").");
+        if(nearTargets>0)out.add(nearTargets+" позиций находятся в пределах 5% от целевой цены.");
+        if(stale>0)out.add(stale+" ценам портфеля больше 7 дней — обнови их перед решениями.");
+        if(unknownAge>0)out.add("Для "+unknownAge+" позиций неизвестна дата обновления цены.");
         if(hits==0&&portfolio!=null&&portfolio.length()>0)out.add("Целевые цены пока не достигнуты или не заданы.");
         if(missing>0)out.add("Для "+missing+" позиций не хватает корректной цены для расчёта.");
         if(portfolio==null||portfolio.length()==0)out.add("Добавь активы в портфель — тогда я смогу считать P/L и отслеживать цели.");
