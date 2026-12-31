@@ -369,21 +369,17 @@ public class Main extends Activity {
         }
         tab=1; render();
         final String[] choices=candidates.toArray(new String[0]);
+        Runnable applyPrice=()->chooseRecognizedPrice(prices);
         Runnable applyFirst=()->{
-            if(!candidates.isEmpty()){
-                String chosen=candidates.get(0);
-                if(skinField!=null)skinField.setText(chosen);
-            }
-            Double value=firstPrice(prices);
-            if(value!=null && priceField!=null)priceField.setText(fmt(value));
+            if(candidates.size()==1 && skinField!=null)skinField.setText(candidates.get(0));
+            applyPrice.run();
             toast("Распознавание завершено — проверь название и цену");
         };
         if(choices.length>1){
             new AlertDialog.Builder(this).setTitle("Выбери название скина")
                 .setItems(choices,(dialog,which)->{
                     if(skinField!=null)skinField.setText(choices[which]);
-                    Double value=firstPrice(prices);
-                    if(value!=null && priceField!=null)priceField.setText(fmt(value));
+                    applyPrice.run();
                     toast("Название выбрано — проверь цену");
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
@@ -391,6 +387,24 @@ public class Main extends Activity {
             +" десятичных цен. "+(lastOcrPrices!=null?"График распознан. ":"")
             +"Проверь поля перед расчётом.",11,MUTED,false);
         body.addView(summary);
+    }
+
+    private void chooseRecognizedPrice(java.util.ArrayList<String> lines){
+        if(lines==null||lines.isEmpty())return;
+        if(lines.size()==1){
+            Double value=firstPrice(lines);
+            if(value!=null&&priceField!=null)priceField.setText(fmt(value));
+            return;
+        }
+        String[] options=lines.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("Выбери строку с ценой")
+            .setItems(options,(dialog,which)->{
+                java.util.ArrayList<String> one=new java.util.ArrayList<>();
+                one.add(options[which]);
+                Double value=firstPrice(one);
+                if(value!=null&&priceField!=null)priceField.setText(fmt(value));
+                else toast("Не удалось прочитать выбранную цену");
+            }).setNegativeButton("Ввести вручную",null).show();
     }
 
     private Double firstPrice(java.util.ArrayList<String> lines){
