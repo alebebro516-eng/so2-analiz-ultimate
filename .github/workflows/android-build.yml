@@ -44,6 +44,8 @@ jobs:
           done
           echo "===== LEGACY MAIN OCR REFERENCES ====="
           if [ -f app/src/main/java/so2/app/Main.java ]; then grep -n -E 'Ocr|ChartView|ACTION_GET_CONTENT|ACTION_OPEN_DOCUMENT|onActivityResult|ActivityResult|Bitmap|Uri|image' app/src/main/java/so2/app/Main.java | head -160; fi
+          echo "===== LEGACY MAIN SOURCE LINES 1-420 ====="
+          if [ -f app/src/main/java/so2/app/Main.java ]; then sed -n '1,420p' app/src/main/java/so2/app/Main.java; fi
       - name: Install redesigned SO2 Analiz interface and brand icon
         shell: bash
         run: |
