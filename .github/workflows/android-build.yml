@@ -47,6 +47,23 @@ jobs:
           s = s.replace(old, new, 1)
           s = s.replace('history(n, day + "\\n" + last);', 'history(n, day + "\\n" + (last == null ? "Цена не указана" : String.valueOf(last)));', 1)
           s = s.replace('if (old != null) {', 'if (old != null && last != null) {', 1)
+          # Portfolio saving must not depend on OCR: use typed price when available, otherwise keep 0.
+          old_keep = '''                    int count = Integer.parseInt(qty.getText().toString());
+                              double paid = num(buy), target = num(goal);
+                              if (n.length() == 0 || last == null) throw new IllegalStateException();
+                              store().edit().putString(n, count + ";" + paid + ";" + lastPrice + ";" + target).apply();
+                              portfolio(port);'''
+          new_keep = '''                    int count = Integer.parseInt(qty.getText().toString().trim());
+                              double paid = num(buy), target = num(goal);
+                              double current = last != null ? lastPrice : num(now);
+                              if (n.length() == 0 || count <= 0 || paid < 0 || target < 0 || current < 0)
+                                  throw new IllegalArgumentException();
+                              store().edit().putString(n, count + ";" + paid + ";" + current + ";" + target).apply();
+                              portfolio(port);
+                              toast("Добавлено в портфель");'''
+          if old_keep not in s:
+              raise SystemExit('Expected portfolio handler not found; refusing unsafe patch.')
+          s = s.replace(old_keep, new_keep, 1)
           p.write_text(s, encoding='utf-8')
           PY
           cat > gradle.properties <<'EOF'
@@ -54,6 +71,9 @@ jobs:
           android.useAndroidX=true
           android.nonTransitiveRClass=true
           EOF
+      - name: Inspect manual analysis implementation
+        run: |
+          grep -n -A90 -B5 'void analyze' app/src/main/java/so2/app/Main.java || true
       - name: Inspect watchlist save handler
         run: |
           grep -R -n -C 12 -E 'Сначала разбери|разбери скрин|СОХРАНИТЬ В СПИСОК|сохранить в список' app/src/main/java || true
