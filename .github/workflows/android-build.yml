@@ -29,6 +29,12 @@ jobs:
           rootProject.name = 'SO2AnalizUltimate'
           include ':app'
           EOF
+          # Repair malformed root build.gradle embedded in the uploaded archive.
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.6.1' apply false
+          }
+          EOF
           # Watchlist items may be saved by name even before a screenshot is analyzed.
           python3 - <<'PY'
           from pathlib import Path
