@@ -4,10 +4,11 @@ public final class MarketMath {
     private MarketMath() {}
 
     public static boolean validInputs(double price,double buy,double quantity,double target,double fee) {
-        return Double.isFinite(price) && Double.isFinite(buy) && Double.isFinite(quantity)
-            && Double.isFinite(target) && Double.isFinite(fee)
+        return finite(price) && finite(buy) && finite(quantity)
+            && finite(target) && finite(fee)
             && price>0 && buy>=0 && quantity>0 && target>=0 && fee>=0 && fee<100;
     }
+    private static boolean finite(double value) { return !Double.isNaN(value) && !Double.isInfinite(value); }
     public static double netPrice(double price,double feePercent) {
         return price*(1-feePercent/100.0);
     }
