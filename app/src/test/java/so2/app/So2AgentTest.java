@@ -30,6 +30,17 @@ public class So2AgentTest {
         assertTrue(strict.contains("ценам портфеля больше 1"));
         assertFalse(relaxed.contains("ценам портфеля больше"));
     }
+    @Test public void targetProximityThresholdCanBeConfigured() throws Exception {
+        String narrow=So2Agent.insights(portfolio(),new JSONArray(),7,3).toString();
+        String wide=So2Agent.insights(portfolio(),new JSONArray(),7,10).toString();
+        assertFalse(narrow.contains("пределах 3%"));
+        assertTrue(wide.contains("пределах 10%"));
+    }
+    @Test public void riskAnswerUsesRealLineBreaks() throws Exception {
+        String answer=So2Agent.answer("Какие риски?",portfolio(),new JSONArray());
+        assertTrue(answer.contains("\\n• "));
+        assertFalse(answer.contains("\\\\n• "));
+    }
     @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
         String s=So2Agent.answer("Что купить?",portfolio(),new JSONArray());
         assertTrue(s.contains("без проверенной рыночной истории"));
