@@ -414,7 +414,9 @@ public class Main extends Activity {
                     data.put(key,value);
             }
             root.put("data",data);
-            byte[] encrypted=BackupCrypto.encrypt(root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),password);
+            byte[] plain=root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if(plain.length>5*1024*1024)throw new IllegalArgumentException("Резервная копия слишком большая");
+            byte[] encrypted=BackupCrypto.encrypt(plain,password);
             JSONObject envelope=new JSONObject(); envelope.put("format","so2-analiz-encrypted-backup");
             envelope.put("version",1); envelope.put("cipher","AES-256-GCM");
             envelope.put("payload",BackupCrypto.toHex(encrypted));
@@ -448,7 +450,7 @@ public class Main extends Activity {
         try(InputStream in=getContentResolver().openInputStream(uri)){
             if(in==null)throw new IllegalStateException("Файл недоступен");
             java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
-            byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1){if(bytes.size()+n>5*1024*1024)throw new IllegalArgumentException("Файл слишком большой");bytes.write(buf,0,n);}
+            byte[] buf=new byte[8192]; int n; while((n=in.read(buf))!=-1){if(bytes.size()+n>12*1024*1024)throw new IllegalArgumentException("Файл слишком большой");bytes.write(buf,0,n);}
             String raw=new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8);
             JSONObject envelope=new JSONObject(raw);
             if("so2-analiz-encrypted-backup".equals(envelope.optString("format"))){
