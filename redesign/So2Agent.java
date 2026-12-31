@@ -58,7 +58,7 @@ public final class So2Agent {
         String q=question==null?"":question.toLowerCase(Locale.ROOT);
         String base=summary(portfolio,watchlist);
         if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")){
-            ArrayList<String> list=insights(portfolio,watchlist); StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
+            ArrayList<String> list=insights(portfolio,watchlist,staleDays); StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
             for(String item:list)b.append("\n• ").append(item);
             return b.toString();
         }
