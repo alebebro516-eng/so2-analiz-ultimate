@@ -296,12 +296,12 @@ public class Main extends Activity {
             for(Text.Line line:block.getLines()){
                 String value=line.getText().trim();
                 if(value.isEmpty())continue;
-                all.append(value).append("\\n");
+                all.append(value).append("\n");
                 String normalized=value.replaceAll("\\s+","");
-                if(normalized.matches(".*\\\\d+[.,]\\\\d{1,4}.*") || normalized.matches(".*\\\\d{2,}.*"))
+                if(normalized.matches(".*\\d+[.,]\\d{1,4}.*") || normalized.matches(".*\\d{2,}.*"))
                     prices.add(value);
                 if(value.length()>=4 && value.length()<=64 &&
-                   !value.matches(".*\\\\d{2,}.*") &&
+                   !value.matches(".*\\d{2,}.*") &&
                    !value.toLowerCase(Locale.ROOT).matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название).*"))
                     candidates.add(value);
             }
@@ -340,7 +340,7 @@ public class Main extends Activity {
 
     private Double firstPrice(java.util.ArrayList<String> lines){
         for(String line:lines){
-            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\\\d{1,6}(?:[.,]\\\\d{1,4})?)").matcher(line.replace(" ",""));
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d{1,6}(?:[.,]\\d{1,4})?)").matcher(line.replace(" ",""));
             if(m.find())try{return Double.parseDouble(m.group(1).replace(',','.'));}catch(Exception ignored){}
         }
         return null;
