@@ -106,6 +106,9 @@ jobs:
               s=s.replace('<application', '<application android:icon="@drawable/ic_launcher"', 1)
           p.write_text(s, encoding='utf-8')
           PY
+      - name: Inspect visual layout helpers
+        run: |
+          nl -ba app/src/main/java/so2/app/Main.java | sed -n '1,70p;160,350p'
       - name: Inspect manual analysis implementation
         run: |
           grep -n -A90 -B5 'void analyze' app/src/main/java/so2/app/Main.java || true
