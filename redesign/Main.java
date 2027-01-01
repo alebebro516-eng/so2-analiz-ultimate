@@ -890,7 +890,7 @@ public class Main extends Activity {
         lastMarketOffers=offerValues;
         lastMarketAverage=so2.app.MarketScreenshotParser.averageLowestFour(offerValues);
         lastMarketLowest=values.get(0);
-        lastMarketOfferCount=count;
+        lastMarketOfferCount=values.size();
         if(priceField!=null)priceField.setText(fmt(lastMarketAverage));
         toast("Среднее по "+count+" самым дешёвым предложениям: "+fmt(lastMarketAverage));
     }
