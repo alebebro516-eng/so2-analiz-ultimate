@@ -333,11 +333,15 @@ public class Main extends Activity {
         if(marketScreenshotMode){
             if(hasBid){
                 LinearLayout decision=column();
-                int decisionColor=marginPct>=15?GREEN:(marginPct>=5?0xFFFFC46B:RED);
-                String verdict=marginPct>=15?"СТАВЬ ЗАПРОС":(marginPct>=5?"МОЖНО, НО ЛУЧШЕ ПОДОЖДАТЬ":"НЕ СТОИТ ПОКА");
-                decision.setBackground(bg(marginPct>=15?0xFF12352F:(marginPct>=5?0xFF3A3020:0xFF3A202A),decisionColor,16));
+                so2.app.MarketIntelligence.Result decisionSample=so2.app.MarketIntelligence.analyze(lastMarketOffers);
+                so2.app.PriceForecast.Result decisionForecast=forecastFor(lastSkin);
+                so2.app.RecommendationEngine.Result recommendation=so2.app.RecommendationEngine.evaluate(marginPct,decisionSample,decisionForecast,price);
+                int decisionColor=recommendation.level>=2?GREEN:(recommendation.level==1?0xFFFFC46B:RED);
+                int decisionBg=recommendation.level>=2?0xFF12352F:(recommendation.level==1?0xFF3A3020:0xFF3A202A);
+                decision.setBackground(bg(decisionBg,decisionColor,16));
                 pad(decision,16,14,16,14);
-                decision.addView(text(verdict,21,decisionColor,true)); gap(decision,8);
+                decision.addView(text(recommendation.verdict,19,decisionColor,true)); gap(decision,5);
+                decision.addView(text(recommendation.reason,11,WHITE,false)); gap(decision,8);
                 decision.addView(text("Текущий запрос на покупку: "+fmt(lastMarketBuyRequest)+" G",14,WHITE,true)); gap(decision,5);
                 decision.addView(text("Ожидаемо после комиссии: "+fmt(net)+" G",14,WHITE,true)); gap(decision,5);
                 decision.addView(text("Зазор: "+(margin>=0?"+":"")+fmt(margin)+" G ("+(marginPct>=0?"+":"")+fmtPct(marginPct)+")",16,decisionColor,true)); gap(decision,8);
@@ -393,6 +397,19 @@ public class Main extends Activity {
             ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false)); body.addView(ocr,lp(-1,-2)); gap(body,12);
         }
         addForecastCard(result,lastSkin);
+    }
+
+    private so2.app.PriceForecast.Result forecastFor(String name){
+        JSONArray history=readHistory(name);
+        long[] times=new long[history.length()];
+        double[] prices=new double[history.length()];
+        for(int i=0;i<history.length();i++){
+            JSONObject point=history.optJSONObject(i);
+            if(point==null)continue;
+            times[i]=point.optLong("t",0);
+            prices[i]=point.optDouble("p",Double.NaN);
+        }
+        return so2.app.PriceForecast.calculate(times,prices);
     }
 
     private void addForecastCard(LinearLayout parent,String name){
