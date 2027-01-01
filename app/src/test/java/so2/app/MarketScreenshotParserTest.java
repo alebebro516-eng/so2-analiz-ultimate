@@ -33,6 +33,26 @@ public class MarketScreenshotParserTest {
         assertEquals(14.25,MarketScreenshotParser.averageLowestFour(8,15,16,18),0.0001);
         assertEquals(11.4,MarketMath.netPrice(MarketScreenshotParser.averageLowestFour(8,15,16,18),20),0.0001);
     }
+    @Test public void checksFourLowestOfferAveragesFromAllTenScreenshots() {
+        double[][] offers={
+            {4700,4709,4710,4715},
+            {4720,4729,4730,4740},
+            {4929,4929.99,4960,4961},
+            {5300,5374,5375,5379.95},
+            {5375,5384.90,5390,5400},
+            {5555,5650,5666,5667},
+            {6090,6100,6190,6198.99},
+            {6790,6985,6987.50,6998},
+            {7488.99,7489,7490,7491.80},
+            {8100.88,8150,8388,8685}
+        };
+        double[] expected={
+            4708.50,4729.75,4944.9975,5357.4875,5387.475,
+            5634.50,6144.7475,6940.125,7489.6975,8330.97
+        };
+        for(int i=0;i<offers.length;i++)
+            assertEquals("screenshot "+i,expected[i],MarketScreenshotParser.averageLowestFour(offers[i]),0.001);
+    }
     @Test public void ignoresInvalidOffersAndUsesAvailableOffers() {
         assertEquals(11.5,MarketScreenshotParser.averageLowestFour(8,15,Double.NaN,-1),0.0001);
         assertTrue(Double.isNaN(MarketScreenshotParser.averageLowestFour(Double.NaN,0,-1)));
