@@ -29,6 +29,12 @@ public class MarketMathTest {
         assertEquals(0.0,MarketMath.maxBuyPriceForNetProfit(12.5,20,-1),0.0);
     }
 
+    @Test public void fixedGameCommissionLeavesEightyPercentOfSalePrice() {
+        assertEquals(80.0,MarketMath.netPrice(100.0,20.0),0.000001);
+        assertEquals(0.0,MarketMath.totalPnl(MarketMath.netPrice(100.0,20.0),80.0,1.0),0.000001);
+        assertEquals(20.0,MarketMath.totalPnl(MarketMath.netPrice(100.0,20.0),70.0,1.0),0.000001);
+    }
+
     @Test public void zeroBuyPriceHasNoPercentChange() {
         assertEquals(0.0,MarketMath.percentChange(12,0),0.0);
     }
