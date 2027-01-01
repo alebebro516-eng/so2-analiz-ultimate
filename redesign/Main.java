@@ -69,7 +69,7 @@ public class Main extends Activity {
         formQty=prefs.getString("form_qty","1");
         formTarget=prefs.getString("form_target","");
         formFee=prefs.getString("form_fee","20");
-        if(formFee==null||formFee.trim().isEmpty()||"0".equals(formFee.trim())||"0.0".equals(formFee.trim()))formFee="20";
+        if(formFee==null||formFee.trim().isEmpty())formFee="20";
         lastSkin=prefs.getString("last_skin","");
         try{lastPrice=Double.parseDouble(prefs.getString("last_price","0"));}catch(Exception ignored){lastPrice=0;}
         if(lastPrice<=0)lastSkin="";
