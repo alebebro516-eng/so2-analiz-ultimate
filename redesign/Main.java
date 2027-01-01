@@ -44,6 +44,7 @@ public class Main extends Activity {
     private EditText skinField, priceField, buyField, qtyField, targetField, feeField;
     private TextView signalText, pnlText;
     private String lastSkin="";
+    private Uri screenshotPreviewUri;
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
@@ -64,7 +65,8 @@ public class Main extends Activity {
         formBuy=prefs.getString("form_buy","");
         formQty=prefs.getString("form_qty","1");
         formTarget=prefs.getString("form_target","");
-        formFee=prefs.getString("form_fee","0");
+        formFee=prefs.getString("form_fee","20");
+        if(formFee==null||formFee.trim().isEmpty()||"0".equals(formFee.trim())||"0.0".equals(formFee.trim()))formFee="20";
         lastSkin=prefs.getString("last_skin","");
         try{lastPrice=Double.parseDouble(prefs.getString("last_price","0"));}catch(Exception ignored){lastPrice=0;}
         if(lastPrice<=0)lastSkin="";
@@ -222,7 +224,15 @@ public class Main extends Activity {
         label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true); buyField.setText(formBuy);
         label(form,"КОЛИЧЕСТВО"); qtyField=field(form,"1",false); qtyField.setText(formQty.isEmpty()?"1":formQty);
         label(form,"ЦЕЛЕВАЯ ЦЕНА"); targetField=field(form,"Необязательно",true); targetField.setText(formTarget);
-        label(form,"КОМИССИЯ, %"); feeField=field(form,"Укажи комиссию, если известна",true); feeField.setText(formFee.isEmpty()?"0":formFee);
+        label(form,"КОМИССИЯ, %"); feeField=field(form,"По умолчанию 20%",true); feeField.setText(formFee.isEmpty()?"20":formFee);
+        if(screenshotPreviewUri!=null){
+            label(form,"ЗАГРУЖЕННЫЙ СКРИНШОТ");
+            ImageView preview=new ImageView(this); preview.setAdjustViewBounds(true);
+            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            preview.setBackground(bg(PANEL2,0xFF2A3B56,12));
+            try{preview.setImageURI(screenshotPreviewUri);}catch(Exception ignored){}
+            form.addView(preview,lp(-1,210)); gap(form,12);
+        }
         button(form,"РАССЧИТАТЬ АНАЛИЗ",CYAN,()->calculate());
         body.addView(form,lp(-1,-2)); gap(body,12);
         if(!lastSkin.isEmpty()) showAnalysisResult();
@@ -262,9 +272,13 @@ public class Main extends Activity {
         LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
         result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
         result.addView(text(lastSkin,19,WHITE,true)); gap(result,8);
-        result.addView(text("Чистая цена после комиссии: "+fmt(net),13,MUTED,false)); gap(result,5);
-        result.addView(text("Изменение: "+(buy>0?fmtPct(pct):"нет цены покупки"),16,pct>=0?GREEN:RED,true)); gap(result,5);
-        result.addView(text("P/L для указанного количества: "+(buy>0?fmt(pnl):"—"),14,WHITE,true)); gap(result,12);
+        result.addView(text("Цена продажи: "+fmt(price),13,MUTED,false)); gap(result,5);
+        result.addView(text("Комиссия ("+fmt(fee)+"%): −"+fmt(price-net),13,MUTED,false)); gap(result,5);
+        result.addView(text("На руки после комиссии: "+fmt(net),15,CYAN,true)); gap(result,8);
+        result.addView(text("Доходность: "+(buy>0?fmtPct(pct):"укажи цену покупки"),16,pct>=0?GREEN:RED,true)); gap(result,5);
+        result.addView(text("Чистый P/L · "+fmt(qty)+" шт.: "+(buy>0?fmt(pnl):"—"),15,pnl>=0?GREEN:RED,true)); gap(result,12);
+        if(buy>0)result.addView(text("Расчёт учитывает комиссию при продаже и сравнивает чистую выручку с ценой покупки.",10,MUTED,false));
+        gap(result,8);
         button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
         body.addView(result,lp(-1,-2)); gap(body,12);
@@ -319,7 +333,7 @@ public class Main extends Activity {
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
         TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
-        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="0";lastSkin="";tab=1;render();});
+        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;tab=1;render();});
         del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
         body.addView(c,lp(-1,-2)); gap(body,10);
     }
@@ -525,7 +539,21 @@ public class Main extends Activity {
         if(value==null)return "";
         return '"' + value.replace("\"", "\"\"") + '"';
     }
+    private void resetAnalysisForNewScreenshot(){
+        formSkin=""; formPrice=""; formBuy=""; formQty="1"; formTarget=""; formFee="20";
+        lastSkin=""; lastPrice=0; lastOcrPrices=null; screenshotPreviewUri=null;
+        if(prefs!=null)prefs.edit().putString("form_skin","").putString("form_price","")
+            .putString("form_buy","").putString("form_qty","1").putString("form_target","")
+            .putString("form_fee","20").remove("last_skin").putString("last_price","0").apply();
+        if(skinField!=null)skinField.setText("");
+        if(priceField!=null)priceField.setText("");
+        if(buyField!=null)buyField.setText("");
+        if(qtyField!=null)qtyField.setText("1");
+        if(targetField!=null)targetField.setText("");
+        if(feeField!=null)feeField.setText("20");
+    }
     private void pickScreenshot(){
+        resetAnalysisForNewScreenshot();
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
         try{startActivityForResult(i,PICK_SCREENSHOT);}catch(Exception e){toast("Не удалось открыть галерею");}
     }
@@ -559,6 +587,9 @@ public class Main extends Activity {
         }
         if(requestCode!=PICK_SCREENSHOT||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
+        screenshotPreviewUri=uri;
+        tab=1; render();
+        toast("Скриншот загружен — распознаю текст");
         try{
             InputStream in=getContentResolver().openInputStream(uri);
             Bitmap src; try{src=BitmapFactory.decodeStream(in);}finally{if(in!=null)in.close();}
@@ -593,13 +624,15 @@ public class Main extends Activity {
             for(Text.Line line:block.getLines()){
                 String value=line.getText().trim();
                 if(value.isEmpty())continue;
-                String normalized=value.replaceAll("\\s+","");
-                if(normalized.matches(".*\\d{1,6}[.,]\\d{1,4}.*"))
-                    prices.add(value);
+                String normalized=value.replaceAll("\\s+","").replace("O","0").replace("o","0");
                 String lower=value.toLowerCase(Locale.ROOT);
-                if(value.length()>=4 && value.length()<=64 &&
-                   !value.matches(".*\\d{2,}.*") &&
-                   !lower.matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название|standoff|stand off).*"))
+                boolean priceContext=lower.matches(".*(price|цена|стоим|купить|продать|sell|buy|market|рынок).*");
+                if(normalized.matches(".*\\d{1,6}[.,]\\d{1,4}.*") ||
+                   (priceContext && normalized.matches(".*\\d{1,7}.*")))
+                    prices.add(value);
+                if(value.length()>=3 && value.length()<=80 &&
+                   !value.matches(".*\\d{3,}.*") &&
+                   !lower.matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название|standoff|stand off|скины|фильтр|сортировка).*"))
                     candidates.add(value);
             }
         }
@@ -648,14 +681,20 @@ public class Main extends Activity {
     }
 
     private Double firstPrice(java.util.ArrayList<String> lines){
-        // Не подставляем целые числа (номер лота, количество, дату) как цену.
+        // First prefer decimal prices; only accept integer values when line has an explicit price cue.
         java.util.regex.Pattern pattern=java.util.regex.Pattern.compile("(\\d{1,6}[.,]\\d{1,4})");
         for(String line:lines){
-            java.util.regex.Matcher m=pattern.matcher(line.replace(" ",""));
+            String normalized=line.replace(" ","").replace("O","0").replace("o","0");
+            java.util.regex.Matcher m=pattern.matcher(normalized);
             if(m.find())try{
                 double value=Double.parseDouble(m.group(1).replace(',','.'));
                 if(value>0)return value;
             }catch(Exception ignored){}
+            String lower=line.toLowerCase(Locale.ROOT);
+            if(lower.matches(".*(price|цена|стоим|sell|buy).*")){
+                java.util.regex.Matcher integer=java.util.regex.Pattern.compile("(\\d{1,7})").matcher(normalized);
+                if(integer.find())try{double v=Double.parseDouble(integer.group(1));if(v>0)return v;}catch(Exception ignored){}
+            }
         }
         return null;
     }
