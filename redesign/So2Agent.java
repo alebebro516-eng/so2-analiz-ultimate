@@ -114,7 +114,7 @@ public final class So2Agent {
                 StringBuilder b=new StringBuilder("По записи «").append(name).append("»: ");
                 if(price>0)b.append("последняя сохранённая цена ").append(String.format(Locale.US,"%.2f",price)).append(" G");
                 else b.append("цена пока не указана");
-                if(buy>0&&qty>0){
+                if(buy>0&&qty>0&&price>0){
                     double pnl=(price-buy)*qty, invested=buy*qty, marketValue=price*qty, roi=(price-buy)/buy*100.0;
                     double netValue=price*(1.0-feePercent/100.0)*qty, netPnl=netValue-invested, netRoi=netPnl/invested*100.0;
                     b.append("; покупка ").append(String.format(Locale.US,"%.2f",buy)).append(" G за единицу")
