@@ -14,6 +14,11 @@ public final class MarketMath {
     public static double netPrice(double price,double feePercent) {
         return price*(1-feePercent/100.0);
     }
+    /** Gross sale price required to recover the buy price after the fixed fee. */
+    public static double breakEvenSellPrice(double buyPrice,double feePercent) {
+        if(!finite(buyPrice)||!finite(feePercent)||buyPrice<=0||feePercent<0||feePercent>=100)return 0.0;
+        return buyPrice/(1.0-feePercent/100.0);
+    }
     public static double percentChange(double netPrice,double buyPrice) {
         return buyPrice>0 ? (netPrice-buyPrice)/buyPrice*100.0 : 0.0;
     }
