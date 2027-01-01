@@ -13,6 +13,11 @@ public class MarketScreenshotParserTest {
         assertFalse(MarketScreenshotParser.isSellerOfferPrice("246268",.30f,.13f,.42f,.19f));
         assertFalse(MarketScreenshotParser.isSellerOfferPrice("4700.00 G",.20f,.43f,.31f,.49f));
     }
+    @Test public void detectsTopRightBuyRequestSeparatelyFromSellerOffers() {
+        assertTrue(MarketScreenshotParser.isBuyRequestPrice("3860.00 G",.77f,.13f,.86f,.19f));
+        assertFalse(MarketScreenshotParser.isBuyRequestPrice("4700.00 G",.77f,.43f,.86f,.49f));
+        assertFalse(MarketScreenshotParser.isBuyRequestPrice("3860.00 G",.20f,.13f,.31f,.19f));
+    }
     @Test public void parsesPricesWithOcrSpacingAndConfusions() {
         assertEquals(4700.00,MarketScreenshotParser.parsePrice("4 7O0.00 G"),0.0001);
         assertEquals(4709.00,MarketScreenshotParser.parsePrice("4709,00 G"),0.0001);
