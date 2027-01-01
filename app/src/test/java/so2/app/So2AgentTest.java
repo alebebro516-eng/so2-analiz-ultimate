@@ -68,6 +68,9 @@ public class So2AgentTest {
         String answer=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray());
         assertTrue(answer.contains("AKR Tiger"));
         assertTrue(answer.contains("последняя сохранённая цена 12.00 G"));
+        assertTrue(answer.contains("вложено 20.00 G"));
+        assertTrue(answer.contains("оценка по сохранённой цене 24.00 G"));
+        assertTrue(answer.contains("P/L без комиссии +4.00 G (+20.0%)"));
         assertTrue(answer.contains("не текущая котировка"));
     }
 
