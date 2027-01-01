@@ -460,11 +460,20 @@ public class Main extends Activity {
     private void addHistory(String name,double price){
         try{
             JSONArray h=readHistory(name);
+            long now=System.currentTimeMillis();
             if(h.length()>0){
                 JSONObject last=h.optJSONObject(h.length()-1);
-                if(last!=null && Math.abs(last.optDouble("p")-price)<0.0000001)return;
+                if(last!=null){
+                    double previous=last.optDouble("p",Double.NaN);
+                    long previousTime=last.optLong("t",0);
+                    boolean samePrice=finite(previous)&&Math.abs(previous-price)<0.0000001;
+                    // Keep unchanged-price observations at most once per six hours.
+                    // This lets a genuinely flat market build a usable history without
+                    // flooding storage every time the user recalculates.
+                    if(samePrice && previousTime>0 && now-previousTime<6L*60L*60L*1000L)return;
+                }
             }
-            JSONObject o=new JSONObject();o.put("t",System.currentTimeMillis());o.put("p",price);h.put(o);
+            JSONObject o=new JSONObject();o.put("t",now);o.put("p",price);h.put(o);
             while(h.length()>200)h.remove(0);
             prefs.edit().putString("history_"+name,h.toString()).apply();
         }catch(Exception ignored){}
