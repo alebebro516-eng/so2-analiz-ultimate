@@ -30,6 +30,12 @@ public class PriceHistoryHealthTest {
             new long[]{DAY,2*DAY,20*DAY},new double[]{10,Double.NaN,999},10*DAY,7);
         assertEquals(1,r.observations);
     }
+    @Test public void medianMoveAveragesMiddlePairForEvenSamples(){
+        PriceHistoryHealth.Result r=PriceHistoryHealth.analyze(
+            new long[]{DAY,2*DAY,3*DAY,4*DAY,5*DAY},
+            new double[]{100,110,132,171.6,240.24},5*DAY,7);
+        assertEquals(25.0,r.medianMovePercent,0.001);
+    }
     @Test public void emptyHistoryIsNotInvented(){
         PriceHistoryHealth.Result r=PriceHistoryHealth.analyze(new long[0],new double[0],10*DAY,7);
         assertEquals("НЕТ ИСТОРИИ",PriceHistoryHealth.label(r));
