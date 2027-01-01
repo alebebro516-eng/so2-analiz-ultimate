@@ -65,7 +65,7 @@ public final class So2Agent {
             return "Привет! Давай разберёмся. Могу объяснить состояние портфеля, прибыль и убыток, риски, цели и свежесть записанных цен. Что посмотрим?";
         if(q.matches(".*(что умеешь|помощь|как пользоваться|что можешь|команды|help).*"))
             return "Я могу:\n• посчитать состояние портфеля и P/L;\n• найти позиции с убытком и просроченными котировками;\n• проверить достижение и близость целей;\n• объяснить, каких данных не хватает.\n\nЯ работаю без платной подписки и интернета. Цены беру только из твоих записей.";
-        if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")||q.contains("сколько заработал")||q.contains("сколько потерял")){
+        if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("минус")||q.contains("в плюсе")||q.contains("p/l")||q.contains("pl")||q.contains("сколько заработал")||q.contains("сколько потерял")){
             ArrayList<String> list=insights(portfolio,watchlist,staleDays);StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
             for(String item:list)b.append("\n• ").append(item);
             b.append("\n\nВажно: это расчёт по последним сохранённым ценам, не по live-рынку.");
@@ -87,6 +87,8 @@ public final class So2Agent {
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;double t=number(o,"target",0);if(t>0){defined++;if(number(o,"price",0)>=t)hits++;}}
             return "Цели заданы для "+defined+" позиций; достигнуты по сохранённым ценам: "+hits+". Если цель близко, сначала проверь свежесть котировки и комиссию.";
         }
+        String itemReply=answerForNamedItem(q,portfolio,watchlist);
+        if(itemReply!=null)return itemReply;
         if(q.contains("избран")||q.contains("наблюд")||q.contains("watch"))
             return "В списке наблюдения "+(watchlist==null?0:watchlist.length())+" предметов. Я не получаю котировки автоматически — обновляй цену через экран Избранное.";
         if(q.contains("куп")||q.contains("прод")||q.contains("совет")||q.contains("что делать")||q.contains("стоит ли")){
@@ -96,4 +98,31 @@ public final class So2Agent {
             return "Пожалуйста! Если хочешь, можем пройтись по конкретной позиции или проверить расчёт ещё раз.";
         return "Понял вопрос, но пока не уверен, что именно нужно проверить. Попробуй спросить проще: «Как дела с портфелем?», «Какие риски?», «Какие цели достигнуты?» или «Какие цены устарели?».\n\n"+base;
     }
+    private static String answerForNamedItem(String question,JSONArray portfolio,JSONArray watchlist){
+        JSONArray[] sources={portfolio,watchlist};
+        for(int s=0;s<sources.length;s++){
+            JSONArray items=sources[s];if(items==null)continue;
+            for(int i=0;i<items.length();i++){
+                JSONObject o=items.optJSONObject(i);if(o==null)continue;
+                String name=o.optString("name","").trim();
+                if(name.length()<3||!question.contains(name.toLowerCase(Locale.ROOT)))continue;
+                double price=number(o,"price",0),buy=number(o,"buy",0),qty=number(o,"qty",1),target=number(o,"target",0);
+                StringBuilder b=new StringBuilder("По записи «").append(name).append("»: ");
+                if(price>0)b.append("последняя сохранённая цена ").append(String.format(Locale.US,"%.2f",price)).append(" G");
+                else b.append("цена пока не указана");
+                if(buy>0&&qty>0){
+                    double pnl=(price-buy)*qty;
+                    b.append("; покупка ").append(String.format(Locale.US,"%.2f",buy)).append(" G за единицу; P/L без учёта комиссии ")
+                     .append(String.format(Locale.US,"%+.2f",pnl)).append(" G");
+                }
+                if(target>0)b.append("; цель ").append(String.format(Locale.US,"%.2f",target)).append(" G");
+                long updated=o.optLong("updated",0);
+                if(updated>0)b.append("; запись обновлена ").append(Math.max(0,(System.currentTimeMillis()-updated)/86400000L)).append(" дн. назад");
+                b.append(". Это сохранённые данные, не текущая котировка.");
+                return b.toString();
+            }
+        }
+        return null;
+    }
+
 }
