@@ -363,6 +363,11 @@ public class Main extends Activity {
         }else{
             result.addView(text("Укажи цену покупки — покажу ожидаемую прибыль.",13,MUTED,false)); gap(result,10);
         }
+        if(buy>0){
+            double breakEven=MarketMath.breakEvenSellPrice(buy,fee);
+            result.addView(text("ТОЧКА БЕЗУБЫТОЧНОСТИ: "+fmt(breakEven)+" G",13,CYAN,true)); gap(result,4);
+            result.addView(text("Продажа ниже этой цены после комиссии 20% даст убыток; выше — положительный результат до прочих возможных расходов.",10,MUTED,false)); gap(result,10);
+        }
         button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
         body.addView(result,lp(-1,-2)); gap(body,12);
