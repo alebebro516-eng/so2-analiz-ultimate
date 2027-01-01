@@ -26,6 +26,21 @@ public final class MarketScreenshotParser {
         } catch (RuntimeException ignored) { return null; }
     }
 
+    /** Average of up to the four cheapest valid seller offers. */
+    public static double averageLowestFour(double... prices) {
+        if(prices==null || prices.length==0) return Double.NaN;
+        java.util.ArrayList<Double> valid=new java.util.ArrayList<>();
+        for(double price:prices) {
+            if(Double.isFinite(price) && price>0 && price<100000000d) valid.add(price);
+        }
+        if(valid.isEmpty()) return Double.NaN;
+        java.util.Collections.sort(valid);
+        int count=Math.min(4,valid.size());
+        double sum=0;
+        for(int i=0;i<count;i++) sum+=valid.get(i);
+        return sum/count;
+    }
+
     private static String normalize(String text) {
         return text.replaceAll("\\s+","").replace('O','0').replace('o','0');
     }
