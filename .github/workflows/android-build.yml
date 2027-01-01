@@ -58,6 +58,7 @@ jobs:
           cp redesign/PriceForecast.java app/src/main/java/so2/app/PriceForecast.java
           cp redesign/MarketIntelligence.java app/src/main/java/so2/app/MarketIntelligence.java
           cp redesign/RecommendationEngine.java app/src/main/java/so2/app/RecommendationEngine.java
+          cp redesign/PriceHistoryHealth.java app/src/main/java/so2/app/PriceHistoryHealth.java
           cp redesign/ic_launcher.xml app/src/main/res/drawable/ic_launcher.xml
           cp redesign/ic_launcher_photo.jpg app/src/main/res/drawable-nodpi/ic_launcher_photo.jpg
           python3 - <<'PY'
@@ -111,6 +112,8 @@ jobs:
           test -s app/src/test/java/so2/app/MarketIntelligenceTest.java
           test -s app/src/main/java/so2/app/RecommendationEngine.java
           test -s app/src/test/java/so2/app/RecommendationEngineTest.java
+          test -s app/src/main/java/so2/app/PriceHistoryHealth.java
+          test -s app/src/test/java/so2/app/PriceHistoryHealthTest.java
           grep -q 'setContentView(root)' app/src/main/java/so2/app/Main.java
       - uses: actions/setup-java@v4
         with:
