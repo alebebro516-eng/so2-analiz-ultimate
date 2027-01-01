@@ -23,6 +23,12 @@ public class MarketMathTest {
         assertEquals(25.0,MarketMath.percentChange(12.5,10),0.000001);
         assertEquals(5.0,MarketMath.totalPnl(12.5,10,2),0.000001);
     }
+    @Test public void calculatesMaximumEntryPriceForTargetNetProfit() {
+        assertEquals(9.090909,MarketMath.maxBuyPriceForNetProfit(12.5,20,10),0.00001);
+        assertEquals(0.0,MarketMath.maxBuyPriceForNetProfit(12.5,100,10),0.0);
+        assertEquals(0.0,MarketMath.maxBuyPriceForNetProfit(12.5,20,-1),0.0);
+    }
+
     @Test public void zeroBuyPriceHasNoPercentChange() {
         assertEquals(0.0,MarketMath.percentChange(12,0),0.0);
     }
