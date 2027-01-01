@@ -50,4 +50,10 @@ public class MarketMathTest {
         assertEquals(5.0,MarketMath.totalPnl(MarketMath.netPrice(25.0,20.0),15.0,1.0),0.000001);
     }
 
+    @Test public void breakEvenAndZeroTargetEntryPriceAreConsistent() {
+        double netAtBreakEven = MarketMath.netPrice(MarketMath.breakEvenSellPrice(80.0,20.0),20.0);
+        assertEquals(80.0,netAtBreakEven,0.000001);
+        assertEquals(80.0,MarketMath.maxBuyPriceForNetProfit(100.0,20.0,0.0),0.000001);
+    }
+
 }
