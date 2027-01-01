@@ -64,4 +64,11 @@ public class So2AgentTest {
         assertTrue(So2Agent.answer("Спасибо!",new JSONArray(),new JSONArray()).contains("Пожалуйста"));
     }
 
+    @Test public void answersSpecificSavedSkinQuestionWithoutClaimingLivePrice() throws Exception {
+        String answer=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray());
+        assertTrue(answer.contains("AKR Tiger"));
+        assertTrue(answer.contains("последняя сохранённая цена 12.00 G"));
+        assertTrue(answer.contains("не текущая котировка"));
+    }
+
 }
