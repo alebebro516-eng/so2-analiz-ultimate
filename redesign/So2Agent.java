@@ -53,36 +53,47 @@ public final class So2Agent {
         if(out.isEmpty())out.add(totalPnl>=0?"По сохранённым ценам портфель сейчас в плюсе.":"По сохранённым ценам портфель сейчас в минусе.");
         return out;
     }
-    public static String answer(String question,JSONArray portfolio,JSONArray watchlist){ return answer(question,portfolio,watchlist,7); }
+    public static String answer(String question,JSONArray portfolio,JSONArray watchlist){
+        return answer(question,portfolio,watchlist,7);
+    }
     public static String answer(String question,JSONArray portfolio,JSONArray watchlist,int staleDays){
-        String q=question==null?"":question.toLowerCase(Locale.ROOT);
+        String q=question==null?"":question.toLowerCase(Locale.ROOT).trim();
+        q=q.replace('ё','е');
         String base=summary(portfolio,watchlist);
-        if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")){
-            ArrayList<String> list=insights(portfolio,watchlist,staleDays); StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
+        if(q.isEmpty())return "Я здесь. Напиши вопрос о портфеле, рисках, целях или сохранённых ценах.";
+        if(q.matches(".*(привет|здравствуй|добрый день|доброе утро|добрый вечер|хай|hello|hi).*"))
+            return "Привет! Давай разберёмся. Могу объяснить состояние портфеля, прибыль и убыток, риски, цели и свежесть записанных цен. Что посмотрим?";
+        if(q.matches(".*(что умеешь|помощь|как пользоваться|что можешь|команды|help).*"))
+            return "Я могу:\n• посчитать состояние портфеля и P/L;\n• найти позиции с убытком и просроченными котировками;\n• проверить достижение и близость целей;\n• объяснить, каких данных не хватает.\n\nЯ работаю без платной подписки и интернета. Цены беру только из твоих записей.";
+        if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("p/l")||q.contains("pl")||q.contains("сколько заработал")||q.contains("сколько потерял")){
+            ArrayList<String> list=insights(portfolio,watchlist,staleDays);StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
             for(String item:list)b.append("\n• ").append(item);
+            b.append("\n\nВажно: это расчёт по последним сохранённым ценам, не по live-рынку.");
             return b.toString();
         }
-        if(q.contains("риск")||q.contains("просад")) {
-            ArrayList<String> list=insights(portfolio,watchlist); StringBuilder b=new StringBuilder("Проверка рисков по сохранённым данным:");
+        if(q.contains("риск")||q.contains("просад")||q.contains("опас")||q.contains("слаб")){
+            ArrayList<String> list=insights(portfolio,watchlist,staleDays);StringBuilder b=new StringBuilder("Проверил сохранённые позиции. Вот на что обратить внимание:");
             for(String item:list)b.append("\n• ").append(item);
+            b.append("\n\nСначала обнови устаревшие цены, затем оцени решение. Я не могу гарантировать будущую цену.");
             return b.toString();
         }
-        if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")) {
-            int old=0,unknown=0; long now=System.currentTimeMillis(),week=Math.max(1,staleDays)*24L*60L*60L*1000L;
-            if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;long t=o.optLong("updated",0);if(t<=0)unknown++;else if(t<=now&&now-t>week)old++;}
-            return "Проверка актуальности: "+old+" ценам больше "+Math.max(1,staleDays)+" дней; "+unknown+" без даты обновления. Обнови их вручную — автоматического источника котировок пока нет.";
+        if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")||q.contains("актуаль")){
+            int old=0,unknown=0;long now=System.currentTimeMillis(),limit=Math.max(1,staleDays)*24L*60L*60L*1000L;
+            if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;long t=o.optLong("updated",0);if(t<=0)unknown++;else if(t<=now&&now-t>limit)old++;}
+            return "По портфелю: "+old+" цен старше "+Math.max(1,staleDays)+" дн.; "+unknown+" без даты обновления. Обнови их через экран предмета. Автоматического источника котировок пока нет.";
         }
-        if(q.contains("цел")||q.contains("target")){
+        if(q.contains("цел")||q.contains("target")||q.contains("достиг")){
             int hits=0,defined=0;
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;double t=number(o,"target",0);if(t>0){defined++;if(number(o,"price",0)>=t)hits++;}}
-            return "Цели заданы для "+defined+" позиций; достигнуты по сохранённым ценам: "+hits+". Это проверка твоих записей, а не live-цены.";
+            return "Цели заданы для "+defined+" позиций; достигнуты по сохранённым ценам: "+hits+". Если цель близко, сначала проверь свежесть котировки и комиссию.";
         }
-        if(q.contains("избран")||q.contains("наблюд")||q.contains("watch")){
+        if(q.contains("избран")||q.contains("наблюд")||q.contains("watch"))
             return "В списке наблюдения "+(watchlist==null?0:watchlist.length())+" предметов. Я не получаю котировки автоматически — обновляй цену через экран Избранное.";
+        if(q.contains("куп")||q.contains("прод")||q.contains("совет")||q.contains("что делать")||q.contains("стоит ли")){
+            return "Я помогу сравнить цену, комиссию, запросы и твои цели, но не стану уверенно советовать покупку или продажу без актуальных рыночных данных.\n\n"+base+"\n\nПришли свежий скрин рынка в анализ — разберём цифры.";
         }
-        if(q.contains("куп")||q.contains("прод")||q.contains("совет")||q.contains("что делать")){
-            return "Я не буду выдавать сигнал покупки или продажи без проверенной рыночной истории. Могу оценить сохранённую цену, комиссию, P/L и расстояние до твоей цели.\n\n"+base;
-        }
-        return "Я могу разобрать портфель, прибыль/убыток, целевые цены и список наблюдения.\n\n"+base+"\n\nСпроси, например: «Как дела с портфелем?» или «Какие цели достигнуты?»";
+        if(q.contains("спасибо")||q.contains("понятно")||q.contains("ясно"))
+            return "Пожалуйста! Если хочешь, можем пройтись по конкретной позиции или проверить расчёт ещё раз.";
+        return "Понял вопрос, но пока не уверен, что именно нужно проверить. Попробуй спросить проще: «Как дела с портфелем?», «Какие риски?», «Какие цели достигнуты?» или «Какие цены устарели?».\n\n"+base;
     }
 }
