@@ -295,7 +295,7 @@ public class Main extends Activity {
         average.setBackground(bg(0xFF17283A,0xFF315D78,16));
         pad(average,16,13,16,13);
         average.addView(text("СРЕДНЯЯ ЦЕНА · "+(hasOffers?lastMarketOfferCount+" предложения":"введённая цена"),11,MUTED,true));
-        gap(5); average.addView(text(fmt(price)+" G",29,WHITE,true)); gap(3);
+        gap(average,5); average.addView(text(fmt(price)+" G",29,WHITE,true)); gap(result,3);
         average.addView(text("После комиссии "+fmt(fee)+"%: "+fmt(net)+" G",14,CYAN,true));
         result.addView(average,lp(-1,-2)); gap(result,10);
 
@@ -318,16 +318,16 @@ public class Main extends Activity {
             }
             if(hasOffers){
                 LinearLayout quick=column(); quick.setBackground(bg(PANEL,0xFF35445B,16)); pad(quick,15,12,15,12);
-                quick.addView(text("ПРОВЕРКА ПО САМОЙ НИЗКОЙ ЦЕНЕ",11,MUTED,true)); gap(4);
-                quick.addView(text(fmt(lastMarketLowest)+" G → "+fmt(quickNet)+" G после комиссии",14,WHITE,true)); gap(3);
+                quick.addView(text("ПРОВЕРКА ПО САМОЙ НИЗКОЙ ЦЕНЕ",11,MUTED,true)); gap(quick,4);
+                quick.addView(text(fmt(lastMarketLowest)+" G → "+fmt(quickNet)+" G после комиссии",14,WHITE,true)); gap(quick,3);
                 if(hasBid)quick.addView(text("Зазор к текущему запросу: "+(quickPnl>=0?"+":"")+fmt(quickPnl)+" G",13,quickPnl>=0?GREEN:RED,true));
                 result.addView(quick,lp(-1,-2)); gap(result,8);
             }
             result.addView(text("Расчёт использует цену верхнего запроса как цену входа, а среднее четырёх дешёвых предложений — как ориентир выхода. Это оценка, не гарантия сделки.",11,MUTED,false)); gap(result,12);
         }else if(buy>0){
             LinearLayout profit=column(); profit.setBackground(bg(pnl>=0?0xFF12352F:0xFF3A202A,pnl>=0?0xFF2C8C70:0xFF9B4657,16)); pad(profit,16,13,16,13);
-            profit.addView(text("ТВОЙ РЕЗУЛЬТАТ",11,MUTED,true)); gap(4);
-            profit.addView(text((pnl>=0?"+":"")+fmt(pnl)+" G",27,pnl>=0?GREEN:RED,true)); gap(3);
+            profit.addView(text("ТВОЙ РЕЗУЛЬТАТ",11,MUTED,true)); gap(profit,4);
+            profit.addView(text((pnl>=0?"+":"")+fmt(pnl)+" G",27,pnl>=0?GREEN:RED,true)); gap(profit,3);
             profit.addView(text("Покупка за "+fmt(buy)+" G · "+fmt(qty)+" шт. · "+(pct>=0?"+":"")+fmtPct(pct),13,WHITE,true));
             result.addView(profit,lp(-1,-2)); gap(result,10);
         }else{
@@ -339,7 +339,7 @@ public class Main extends Activity {
 
         if(lastOcrPrices!=null && lastOcrPrices.length>1){
             LinearLayout ocr=column(); ocr.setBackground(bg(PANEL,0xFF25334B,18)); pad(ocr,15,14,15,14);
-            ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(8);
+            ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(ocr,8);
             ChartView cv=new ChartView(this); cv.set(lastOcrPrices,CYAN); ocr.addView(cv,lp(-1,150));
             ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false)); body.addView(ocr,lp(-1,-2)); gap(body,12);
         }
