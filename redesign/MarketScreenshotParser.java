@@ -16,6 +16,14 @@ public final class MarketScreenshotParser {
         return centerX >= 0.70f && centerY >= 0.30f && centerY <= 0.90f;
     }
 
+    /** The top-right price above the seller rows is the highest active buy request. */
+    public static boolean isBuyRequestPrice(String text,float left,float top,float right,float bottom) {
+        if (parsePrice(text)==null) return false;
+        float centerX=(left+right)/2f;
+        float centerY=(top+bottom)/2f;
+        return centerX>=0.68f && centerY>=0.08f && centerY<=0.25f;
+    }
+
     public static Double parsePrice(String text) {
         if (text == null) return null;
         Matcher m=DECIMAL.matcher(normalize(text));
