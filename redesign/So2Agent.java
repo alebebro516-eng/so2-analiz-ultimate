@@ -65,6 +65,8 @@ public final class So2Agent {
             return "Привет! Давай разберёмся. Могу объяснить состояние портфеля, прибыль и убыток, риски, цели и свежесть записанных цен. Что посмотрим?";
         if(q.matches(".*(что умеешь|помощь|как пользоваться|что можешь|команды|help).*"))
             return "Я могу:\n• посчитать состояние портфеля и P/L;\n• найти позиции с убытком и просроченными котировками;\n• проверить достижение и близость целей;\n• объяснить, каких данных не хватает.\n\nЯ работаю без платной подписки и интернета. Цены беру только из твоих записей.";
+        String itemReply=answerForNamedItem(q,portfolio,watchlist);
+        if(itemReply!=null)return itemReply;
         if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("минус")||q.contains("в плюсе")||q.contains("p/l")||q.contains("pl")||q.contains("сколько заработал")||q.contains("сколько потерял")){
             ArrayList<String> list=insights(portfolio,watchlist,staleDays);StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
             for(String item:list)b.append("\n• ").append(item);
@@ -87,8 +89,6 @@ public final class So2Agent {
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;double t=number(o,"target",0);if(t>0){defined++;if(number(o,"price",0)>=t)hits++;}}
             return "Цели заданы для "+defined+" позиций; достигнуты по сохранённым ценам: "+hits+". Если цель близко, сначала проверь свежесть котировки и комиссию.";
         }
-        String itemReply=answerForNamedItem(q,portfolio,watchlist);
-        if(itemReply!=null)return itemReply;
         if(q.contains("избран")||q.contains("наблюд")||q.contains("watch"))
             return "В списке наблюдения "+(watchlist==null?0:watchlist.length())+" предметов. Я не получаю котировки автоматически — обновляй цену через экран Избранное.";
         if(q.contains("куп")||q.contains("прод")||q.contains("совет")||q.contains("что делать")||q.contains("стоит ли")){
