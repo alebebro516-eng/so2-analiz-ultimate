@@ -65,6 +65,10 @@ public class MarketScreenshotParserTest {
         assertNull(MarketScreenshotParser.parsePrice("item4700.00 G"));
         assertNull(MarketScreenshotParser.parsePrice("-4700.00 G"));
         assertNull(MarketScreenshotParser.parsePrice("4700.00kg"));
+        assertNull(MarketScreenshotParser.parsePrice("1234567.89 G"));
+        assertNull(MarketScreenshotParser.parsePrice("4700.00G2"));
+        assertNull(MarketScreenshotParser.parsePrice("4700.00Gx"));
+        assertEquals(4700.00,MarketScreenshotParser.parsePrice("4700.00G"),0.0001);
         assertEquals(4700.00,MarketScreenshotParser.parsePrice("4700.00G"),0.0001);
         assertFalse(MarketScreenshotParser.isSellerOfferPrice("0.00 G",.77f,.43f,.86f,.49f));
         assertFalse(MarketScreenshotParser.isSellerOfferPrice("100000000.00 G",.77f,.43f,.86f,.49f));
