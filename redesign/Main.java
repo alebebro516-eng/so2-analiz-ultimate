@@ -341,8 +341,10 @@ public class Main extends Activity {
                 decision.addView(text("Текущий запрос на покупку: "+fmt(lastMarketBuyRequest)+" G",14,WHITE,true)); gap(decision,5);
                 decision.addView(text("Ожидаемо после комиссии: "+fmt(net)+" G",14,WHITE,true)); gap(decision,5);
                 decision.addView(text("Зазор: "+(margin>=0?"+":"")+fmt(margin)+" G ("+(marginPct>=0?"+":"")+fmtPct(marginPct)+")",16,decisionColor,true)); gap(decision,8);
-                decision.addView(text("Разумный потолок запроса с запасом 15%: "+fmt(safeBid)+" G",13,CYAN,true)); gap(decision,4);
-                decision.addView(text("Не поднимай запрос выше этого уровня: комиссия и изменение рынка могут съесть прибыль.",11,MUTED,false));
+                double targetEntry=MarketMath.maxBuyPriceForNetProfit(price,fee,10.0);
+                decision.addView(text("Потолок покупки для +10% чистыми: "+fmt(targetEntry)+" G",13,CYAN,true)); gap(decision,4);
+                decision.addView(text("Консервативный потолок с запасом 15%: "+fmt(safeBid)+" G",12,WHITE,true)); gap(decision,4);
+                decision.addView(text("Ориентиры рассчитаны по текущей выборке, не гарантируют исполнение или будущую цену.",10,MUTED,false));
                 result.addView(decision,lp(-1,-2)); gap(result,10);
             }else{
                 result.addView(text("Не удалось найти верхний запрос на покупку на скриншоте. Без него нельзя честно посчитать зазор. Сделай скриншот, где видна строка «Запросов на покупку … от … G».",14,0xFFFFC46B,true)); gap(result,10);
