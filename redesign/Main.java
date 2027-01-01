@@ -408,6 +408,19 @@ public class Main extends Activity {
         addForecastCard(result,lastSkin);
     }
 
+    private so2.app.PriceHistoryHealth.Result historyHealthFor(String name){
+        JSONArray history=readHistory(name);
+        long[] times=new long[history.length()];
+        double[] prices=new double[history.length()];
+        for(int i=0;i<history.length();i++){
+            JSONObject point=history.optJSONObject(i);
+            if(point==null)continue;
+            times[i]=point.optLong("t",0);
+            prices[i]=point.optDouble("p",Double.NaN);
+        }
+        return so2.app.PriceHistoryHealth.analyze(times,prices,System.currentTimeMillis(),prefs.getInt("stale_days",7));
+    }
+
     private so2.app.PriceForecast.Result forecastFor(String name){
         JSONArray history=readHistory(name);
         long[] times=new long[history.length()];
