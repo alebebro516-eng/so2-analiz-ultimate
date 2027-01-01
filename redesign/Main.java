@@ -202,12 +202,42 @@ public class Main extends Activity {
         button(c,"ОБСУДИТЬ С АГЕНТОМ  →",PURPLE,()->openAgentDialog()); body.addView(c,lp(-1,-2)); gap(body,16);
     }
     private void openAgentDialog(){
-        LinearLayout panel=column(); pad(panel,18,8,18,4);
-        panel.addView(text("Я анализирую только сохранённые в приложении цены. Реальные котировки и будущую доходность не угадываю.",12,MUTED,false)); gap(panel,10);
-        EditText question=new EditText(this); question.setSingleLine(false); question.setMinLines(2); question.setTextColor(WHITE); question.setHintTextColor(MUTED); question.setHint("Например: что происходит с моим портфелем?"); question.setBackground(bg(PANEL2,0xFF2A3B56,12)); pad(question,12,8,12,8); panel.addView(question,lp(-1,-2)); gap(panel,10);
-        TextView answer=text(So2Agent.summary(readArray("portfolio"),readArray("watchlist")),13,WHITE,false); answer.setBackground(bg(PANEL,0xFF25334B,12)); pad(answer,12,12,12,12); panel.addView(answer,lp(-1,-2));
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SO2 Copilot").setView(panel).setNegativeButton("Закрыть",null).setPositiveButton("Спросить",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{String q=question.getText().toString().trim(); if(q.isEmpty()){question.setError("Напиши вопрос");return;} answer.setText(So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7)));})); dialog.show();
+        LinearLayout panel=column(); pad(panel,14,8,14,8);
+        TextView intro=text("Я работаю офлайн и бесплатно. Могу объяснять портфель, расчёты, риски и цели. Использую только сохранённые данные — не выдаю их за live-котировки.",11,MUTED,false);
+        panel.addView(intro); gap(panel,8);
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(false);
+        LinearLayout transcript=column(); pad(transcript,2,4,2,4);
+        scroll.addView(transcript,new ScrollView.LayoutParams(-1,-2));
+        panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        appendAgentMessage(transcript,"SO2 Copilot","Привет! Я на связи. Спроси о портфеле, рисках, целях или конкретном расчёте. Например: «Почему я в минусе?»",false);
+        EditText question=new EditText(this); question.setSingleLine(false); question.setMinLines(1); question.setMaxLines(3);
+        question.setTextColor(WHITE); question.setHintTextColor(MUTED); question.setHint("Напиши сообщение…");
+        question.setBackground(bg(PANEL2,0xFF2A3B56,12)); pad(question,12,8,12,8); gap(panel,8); panel.addView(question,lp(-1,-2));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SO2 Copilot • чат").setView(panel)
+            .setNegativeButton("Закрыть",null).setPositiveButton("Отправить",null).create();
+        dialog.setOnShowListener(d->{
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+                String q=question.getText().toString().trim();
+                if(q.isEmpty()){question.setError("Напиши сообщение");return;}
+                appendAgentMessage(transcript,"Ты",q,true);
+                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7));
+                appendAgentMessage(transcript,"SO2 Copilot",reply,false);
+                question.setText("");
+                scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
+            });
+        });
+        dialog.show();
+        dialog.getWindow().setLayout(-1,Math.min(dp(680),getResources().getDisplayMetrics().heightPixels-dp(100)));
+    }
+    private void appendAgentMessage(LinearLayout transcript,String author,String message,boolean user){
+        LinearLayout bubble=column();
+        bubble.setBackground(bg(user?0xFF202D49:PANEL, user?0xFF485B83:0xFF315D78,14));
+        pad(bubble,11,9,11,9);
+        bubble.addView(text(author,10,user?CYAN:PURPLE,true)); gap(bubble,4);
+        bubble.addView(text(message,13,WHITE,false));
+        LinearLayout.LayoutParams params=lp(-1,-2);
+        params.bottomMargin=dp(7);
+        transcript.addView(bubble,params);
     }
     private void rowMetric(String a,String av,int ac,String b,String bv,int bc){
         LinearLayout r=row(); metric(r,a,av,ac); View sp=new View(this); r.addView(sp,new LinearLayout.LayoutParams(0,1,1)); metric(r,b,bv,bc); body.addView(r); gap(body,16);
