@@ -416,10 +416,12 @@ public class Main extends Activity {
         heading("MY ASSETS  /  03","Портфель","Локальный учёт покупок и оценка по последней введённой цене.");
         JSONArray a=readArray("portfolio"); double total=0,cost=0;
         for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o!=null){double q=o.optDouble("qty",0);total+=q*o.optDouble("price",0);cost+=q*o.optDouble("buy",0);}}
-        rowMetric("ОЦЕНКА",""+fmt(total),CYAN,"ВЛОЖЕНО",""+fmt(cost),PURPLE);
-        double totalPnl=total-cost;
-        body.addView(text("ОБЩИЙ P/L: "+fmt(totalPnl),16,totalPnl>=0?GREEN:RED,true)); gap(body,6);
-        body.addView(text("Результат считается только по сохранённым тобой ценам.",11,MUTED,false)); gap(body,14);
+        double netTotal=total*(1.0-GAME_FEE_PERCENT/100.0);
+        rowMetric("РЫНОЧНАЯ ОЦЕНКА",""+fmt(total),CYAN,"ВЛОЖЕНО",""+fmt(cost),PURPLE);
+        double totalPnl=netTotal-cost;
+        body.addView(text("ЧИСТАЯ ВЫРУЧКА ПОСЛЕ 20%: "+fmt(netTotal)+" G",13,CYAN,true)); gap(body,5);
+        body.addView(text("ОБЩИЙ P/L ПОСЛЕ КОМИССИИ: "+(totalPnl>=0?"+":"")+fmt(totalPnl)+" G",16,totalPnl>=0?GREEN:RED,true)); gap(body,6);
+        body.addView(text("Оценка по сохранённым ценам. Фактическая цена продажи может отличаться.",11,MUTED,false)); gap(body,14);
         button(body,"ЭКСПОРТ ПОРТФЕЛЯ В CSV",PURPLE,()->exportPortfolioCsv());
         button(body,"СОЗДАТЬ РЕЗЕРВНУЮ КОПИЮ",CYAN,()->exportBackup());
         button(body,"ВОССТАНОВИТЬ ИЗ КОПИИ",PURPLE,()->importBackup());
@@ -439,9 +441,13 @@ public class Main extends Activity {
         c.addView(text("Цена: "+(price>0?fmt(price):"не указана")+(portfolioMode?"   •   Кол-во: "+o.optDouble("qty",1):""),12,MUTED,false));
         if(portfolioMode){
             double buy=o.optDouble("buy",0),qty=o.optDouble("qty",1),target=o.optDouble("target",0);
-            double pnl=(price-buy)*qty;
+            double grossPnl=(price-buy)*qty;
+            double netPnl=(price*(1.0-GAME_FEE_PERCENT/100.0)-buy)*qty;
             gap(c,5);
-            c.addView(text("P/L: "+fmt(pnl)+(buy>0?"  ("+fmtPct((price-buy)/buy*100)+")":""),12,pnl>=0?GREEN:RED,true));
+            if(price>0&&buy>0&&qty>0){
+                c.addView(text("P/L ПОСЛЕ 20%: "+(netPnl>=0?"+":"")+fmt(netPnl)+" G  ("+fmtPct(netPnl/(buy*qty)*100)+")",12,netPnl>=0?GREEN:RED,true)); gap(c,3);
+                c.addView(text("До комиссии: "+(grossPnl>=0?"+":"")+fmt(grossPnl)+" G",10,MUTED,false));
+            }else c.addView(text("P/L: недостаточно данных для расчёта",11,MUTED,false));
             if(target>0){gap(c,4);c.addView(text("Цель: "+fmt(target)+(price>=target?"  •  ЦЕЛЬ ДОСТИГНУТА":"  •  до цели "+fmt(target-price)),11,price>=target?GREEN:MUTED,false));}
         }
         gap(c,10);
