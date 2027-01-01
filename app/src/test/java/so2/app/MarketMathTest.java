@@ -26,4 +26,11 @@ public class MarketMathTest {
     @Test public void zeroBuyPriceHasNoPercentChange() {
         assertEquals(0.0,MarketMath.percentChange(12,0),0.0);
     }
+
+    @Test public void calculatesBreakEvenSalePriceAfterGameFee() {
+        assertEquals(12.5,MarketMath.breakEvenSellPrice(10,20),0.000001);
+        assertEquals(0.0,MarketMath.breakEvenSellPrice(0,20),0.0);
+        assertEquals(0.0,MarketMath.breakEvenSellPrice(10,100),0.0);
+    }
+
 }
