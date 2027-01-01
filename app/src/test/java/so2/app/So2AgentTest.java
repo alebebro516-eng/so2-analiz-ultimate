@@ -49,4 +49,19 @@ public class So2AgentTest {
         assertNotNull(So2Agent.summary(null,null));
         assertFalse(So2Agent.insights(null,null).isEmpty());
     }
+    @Test public void conversationalAgentHandlesGreetingAndHelp() {
+        assertTrue(So2Agent.answer("Привет!",new JSONArray(),new JSONArray()).contains("Давай разберёмся"));
+        String help=So2Agent.answer("Что ты умеешь?",new JSONArray(),new JSONArray());
+        assertTrue(help.contains("без платной подписки"));
+        assertTrue(help.contains("P/L"));
+    }
+    @Test public void conversationalAgentExplainsDataLimitsWhenAskedToBuy() {
+        String answer=So2Agent.answer("Стоит ли купить?",new JSONArray(),new JSONArray());
+        assertTrue(answer.contains("без актуальных рыночных данных"));
+        assertTrue(answer.contains("скрин рынка"));
+    }
+    @Test public void conversationalAgentRespondsToThanks() {
+        assertTrue(So2Agent.answer("Спасибо!",new JSONArray(),new JSONArray()).contains("Пожалуйста"));
+    }
+
 }
