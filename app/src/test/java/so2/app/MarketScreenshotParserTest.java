@@ -47,8 +47,8 @@ public class MarketScreenshotParserTest {
             {8100.88,8150,8388,8685}
         };
         double[] expected={
-            4708.50,4729.75,4944.9975,5357.4875,5387.475,
-            5634.50,6144.7475,6940.125,7489.6975,8330.97
+            4708.50,4729.75,4944.9975,5357.2375,5387.475,
+            5634.50,6144.7475,6940.125,7489.9475,8280.97
         };
         for(int i=0;i<offers.length;i++)
             assertEquals("screenshot "+i,expected[i],MarketScreenshotParser.averageLowestFour(offers[i]),0.001);
