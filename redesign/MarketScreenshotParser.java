@@ -26,7 +26,7 @@ public final class MarketScreenshotParser {
     }
 
     public static boolean isSellerOfferPrice(String text,float left,float top,float right,float bottom) {
-        if (text == null || !DECIMAL.matcher(normalize(text)).find()) return false;
+        if (parsePrice(text)==null) return false;
         float centerX=(left+right)/2f;
         float centerY=(top+bottom)/2f;
         // The seller rows occupy the right-hand price column below the market header.
@@ -45,8 +45,12 @@ public final class MarketScreenshotParser {
         if (text == null) return null;
         Matcher m=DECIMAL.matcher(normalize(text));
         if (!m.find()) return null;
+        String token=m.group(1);
+        // Ambiguous OCR blocks containing multiple decimal values must be reviewed,
+        // not silently interpreted as the first matching price.
+        if (m.find()) return null;
         try {
-            double value=Double.parseDouble(m.group(1).replace(',','.'));
+            double value=Double.parseDouble(token.replace(',','.'));
             return Double.isFinite(value) && value>0 && value<100000000d ? value : null;
         } catch (RuntimeException ignored) { return null; }
     }
