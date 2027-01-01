@@ -19,6 +19,11 @@ public final class MarketMath {
         if(!finite(buyPrice)||!finite(feePercent)||buyPrice<=0||feePercent<0||feePercent>=100)return 0.0;
         return buyPrice/(1.0-feePercent/100.0);
     }
+    /** Maximum entry price that preserves the requested net return after fees. */
+    public static double maxBuyPriceForNetProfit(double sellPrice,double feePercent,double targetProfitPercent) {
+        if(!finite(sellPrice)||!finite(feePercent)||!finite(targetProfitPercent)||sellPrice<=0||feePercent<0||feePercent>=100||targetProfitPercent<0)return 0.0;
+        return netPrice(sellPrice,feePercent)/(1.0+targetProfitPercent/100.0);
+    }
     public static double percentChange(double netPrice,double buyPrice) {
         return buyPrice>0 ? (netPrice-buyPrice)/buyPrice*100.0 : 0.0;
     }
