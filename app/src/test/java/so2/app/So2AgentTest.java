@@ -14,13 +14,15 @@ public class So2AgentTest {
     }
     @Test public void summaryCalculatesPortfolioValueAndProfit() throws Exception {
         String s=So2Agent.summary(portfolio(),new JSONArray().put(new JSONObject().put("name","Knife")));
-        assertTrue(s.contains("оценка 32.00"));
-        assertTrue(s.contains("вложено 30.00"));
-        assertTrue(s.contains("P/L +2.00"));
+        assertTrue(s.contains("рыночная оценка 32.00 G"));
+        assertTrue(s.contains("чистая выручка после комиссии 20% 25.60 G"));
+        assertTrue(s.contains("вложено 30.00 G"));
+        assertTrue(s.contains("чистый P/L -4.40 G"));
     }
     @Test public void insightsFlagLossTargetProximityAndOldPrices() throws Exception {
         String s=So2Agent.insights(portfolio(),new JSONArray()).toString();
         assertTrue(s.contains("убыточные позиции"));
+        assertTrue(s.contains("Наибольший текущий убыток"));
         assertTrue(s.contains("пределах 5%"));
         assertTrue(s.contains("больше 7 дней"));
     }
