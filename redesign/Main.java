@@ -277,7 +277,10 @@ public class Main extends Activity {
         result.addView(text("Цена продажи (среднее рынка): "+fmt(price),13,MUTED,false)); gap(result,5);
         if(lastMarketOfferCount>0 && Math.abs(price-lastMarketAverage)<0.005){
             result.addView(text("Среднее по "+lastMarketOfferCount+" самым дешёвым предложениям",11,CYAN,false)); gap(result,4);
-            result.addView(text("Самое дешёвое предложение: "+fmt(lastMarketLowest),12,MUTED,false)); gap(result,5);
+            result.addView(text("Самое дешёвое предложение: "+fmt(lastMarketLowest),12,MUTED,false)); gap(result,4);
+            double quickNet=MarketMath.netPrice(lastMarketLowest,fee);
+            result.addView(text("Быстрая продажа по минимуму после комиссии: "+fmt(quickNet)
+                +(buy>0?" · P/L "+fmt(quickNet-buy):""),12,MUTED,false)); gap(result,5);
         }
         result.addView(text("Комиссия ("+fmt(fee)+"%): −"+fmt(price-net),13,MUTED,false)); gap(result,5);
         result.addView(text("На руки после комиссии: "+fmt(net),15,CYAN,true)); gap(result,8);
