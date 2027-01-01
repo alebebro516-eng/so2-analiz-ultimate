@@ -61,6 +61,9 @@ public class MarketScreenshotParserTest {
         assertNull(MarketScreenshotParser.parsePrice("246268 шт."));
         assertNull(MarketScreenshotParser.parsePrice("0.00 G"));
         assertNull(MarketScreenshotParser.parsePrice("no price"));
+        assertNull(MarketScreenshotParser.parsePrice("4700.00 G / 4800.00 G"));
+        assertFalse(MarketScreenshotParser.isSellerOfferPrice("0.00 G",.77f,.43f,.86f,.49f));
+        assertFalse(MarketScreenshotParser.isSellerOfferPrice("100000000.00 G",.77f,.43f,.86f,.49f));
     }
 
     @Test public void reportsOcrCoverageWithoutClaimingAccuracy() {
