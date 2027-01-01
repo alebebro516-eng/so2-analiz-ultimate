@@ -801,9 +801,14 @@ public class Main extends Activity {
                     toast("Название выбрано — проверь цену");
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
+        boolean hasBuyRequest=buyRequests!=null&&!buyRequests.isEmpty();
+        String coverage=so2.app.MarketScreenshotParser.dataCoverage(prices.size(),hasBuyRequest);
+        String coverageNote=so2.app.MarketScreenshotParser.dataCoverageNote(prices.size(),hasBuyRequest);
         TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()
-            +" цен продавцов. "+(lastOcrPrices!=null?"График распознан. ":"")
-            +"Проверь поля перед расчётом.",11,MUTED,false);
+            +" цен продавцов, "+(hasBuyRequest?"запрос покупателя найден":"запрос покупателя не найден")+". "
+            +(lastOcrPrices!=null?"График распознан. ":"")+"ОБЪЁМ ДАННЫХ: "+coverage
+            +"\n"+coverageNote+"\nПроверь поля перед расчётом.",11,
+            prices.size()>=4&&hasBuyRequest?GREEN:0xFFFFC46B,false);
         body.addView(summary);
     }
 
@@ -822,9 +827,9 @@ public class Main extends Activity {
         if(values.isEmpty())return;
         java.util.Collections.sort(values);
         int count=Math.min(4,values.size());
-        double sum=0;
-        for(int i=0;i<count;i++)sum+=values.get(i);
-        lastMarketAverage=sum/count;
+        double[] offerValues=new double[values.size()];
+        for(int i=0;i<values.size();i++)offerValues[i]=values.get(i);
+        lastMarketAverage=so2.app.MarketScreenshotParser.averageLowestFour(offerValues);
         lastMarketLowest=values.get(0);
         lastMarketOfferCount=count;
         if(priceField!=null)priceField.setText(fmt(lastMarketAverage));
