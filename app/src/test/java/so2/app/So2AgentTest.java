@@ -76,7 +76,7 @@ public class So2AgentTest {
         String high=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,150);
         assertTrue(free.contains("после комиссии 0.00%: выручка 24.00 G, P/L +4.00 G (+20.0%)"));
         assertTrue(high.contains("после комиссии 99.99%"));
-        assertTrue(high.contains("P/L -19.98 G"));
+        assertTrue(high.contains("P/L -20.00 G"));
     }
 
     @Test public void answersSpecificSavedSkinQuestionWithoutClaimingLivePrice() throws Exception {
