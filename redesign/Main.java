@@ -335,7 +335,8 @@ public class Main extends Activity {
                 LinearLayout decision=column();
                 so2.app.MarketIntelligence.Result decisionSample=so2.app.MarketIntelligence.analyze(lastMarketOffers);
                 so2.app.PriceForecast.Result decisionForecast=forecastFor(lastSkin);
-                so2.app.RecommendationEngine.Result recommendation=so2.app.RecommendationEngine.evaluate(marginPct,decisionSample,decisionForecast,price);
+                so2.app.PriceHistoryHealth.Result decisionHistory=historyHealthFor(lastSkin);
+                so2.app.RecommendationEngine.Result recommendation=so2.app.RecommendationEngine.evaluate(marginPct,decisionSample,decisionForecast,price,decisionHistory);
                 int decisionColor=recommendation.level>=2?GREEN:(recommendation.level==1?0xFFFFC46B:RED);
                 int decisionBg=recommendation.level>=2?0xFF12352F:(recommendation.level==1?0xFF3A3020:0xFF3A202A);
                 decision.setBackground(bg(decisionBg,decisionColor,16));
