@@ -8,6 +8,7 @@ import java.util.Locale;
 /** On-device, deterministic portfolio analyst. It never invents market quotes. */
 public final class So2Agent {
     private So2Agent() {}
+    private static final double GAME_FEE_PERCENT=20.0;
     private static double number(JSONObject o,String key,double fallback){
         double v=o==null?fallback:o.optDouble(key,fallback);
         return Double.isNaN(v)||Double.isInfinite(v)?fallback:v;
@@ -17,9 +18,9 @@ public final class So2Agent {
         if(portfolio!=null)for(int i=0;i<portfolio.length();i++){
             JSONObject o=portfolio.optJSONObject(i); if(o==null)continue;
             double q=number(o,"qty",1),p=number(o,"price",0),b=number(o,"buy",0);
-            if(q<=0||p<0||b<=0)continue; value+=p*q; cost+=b*q; valid++;
+            if(q<=0||q>1.0e6||p<=0||p>1.0e12||b<=0||b>1.0e12)continue; value+=p*q; cost+=b*q; valid++;
         }
-        double netValue=value*0.80; double pnl=netValue-cost; double pct=cost>0?pnl/cost*100.0:0;
+        double netValue=value*(1.0-GAME_FEE_PERCENT/100.0); double pnl=netValue-cost; double pct=cost>0?pnl/cost*100.0:0;
         return String.format(Locale.US,"В портфеле: %d позиций · рыночная оценка %.2f G · чистая выручка после комиссии 20%% %.2f G · вложено %.2f G · чистый P/L %+.2f G (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
             valid,value,netValue,cost,pnl,pct,watchlist==null?0:watchlist.length());
     }
@@ -35,8 +36,8 @@ public final class So2Agent {
             double p=number(o,"price",0),b=number(o,"buy",0),q=number(o,"qty",1),t=number(o,"target",0);
             long updated=o.optLong("updated",0);
             if(updated<=0)unknownAge++; else if(updated<=now && now-updated>week)stale++;
-            if(b<=0||q<=0||p<=0){missing++;continue;}
-            double pnl=(p*0.80-b)*q; totalPnl+=pnl;
+            if(b<=0||b>1.0e12||q<=0||q>1.0e6||p<=0||p>1.0e12){missing++;continue;}
+            double pnl=(p*(1.0-GAME_FEE_PERCENT/100.0)-b)*q; totalPnl+=pnl;
             if(pnl<0){losses++;if(pnl<largestLoss){largestLoss=pnl;largestLossName=name;}}
             if(t>0&&p>=t){hits++;out.add(name+": достигнута целевая цена (по последней сохранённой котировке).");}
             else if(t>0&&p<t&&p>=t*(1.0-Math.max(1,Math.min(50,nearTargetPercent))/100.0))nearTargets++;
