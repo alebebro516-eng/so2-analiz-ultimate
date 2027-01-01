@@ -46,6 +46,19 @@ public final class MarketScreenshotParser {
         Matcher m=DECIMAL.matcher(normalize(text));
         if (!m.find()) return null;
         String token=m.group(1);
+        int start=m.start(1), end=m.end(1);
+        // Reject numeric fragments embedded in identifiers, signed values and
+        // malformed decimal strings. A trailing game-currency marker is allowed.
+        if (start>0) {
+            char before=normalize(text).charAt(start-1);
+            if (Character.isLetterOrDigit(before) || before=='.' || before==',' || before=='-' || before=='+') return null;
+        }
+        String normalized=normalize(text);
+        if (end<normalized.length()) {
+            char after=normalized.charAt(end);
+            if (Character.isLetter(after) && after!='G' && after!='g') return null;
+            if (Character.isDigit(after) || after=='.' || after==',' || after=='-' || after=='+') return null;
+        }
         // Ambiguous OCR blocks containing multiple decimal values must be reviewed,
         // not silently interpreted as the first matching price.
         if (m.find()) return null;
