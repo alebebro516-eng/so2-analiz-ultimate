@@ -48,8 +48,9 @@ public class Main extends Activity {
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
-    private double lastMarketAverage=0, lastMarketLowest=0;
+    private double lastMarketAverage=0, lastMarketLowest=0, lastMarketBuyRequest=0;
     private int lastMarketOfferCount=0;
+    private boolean marketScreenshotMode=false;
     private static final int PICK_SCREENSHOT=4102, EXPORT_PORTFOLIO=4103, EXPORT_BACKUP=4104, IMPORT_BACKUP=4105;
 
     @Override public void onCreate(Bundle b) {
@@ -269,56 +270,68 @@ public class Main extends Activity {
     }
     private void showAnalysisResult(){
         double price=lastPrice;
-        double buy=num(buyField);
+        double manualBuy=num(buyField);
+        double buy=marketScreenshotMode?lastMarketBuyRequest:manualBuy;
         double qty=Math.max(1,num(qtyField));
         double fee=Math.max(0,Math.min(99.99,num(feeField)));
         double net=MarketMath.netPrice(price,fee);
         double pnl=MarketMath.totalPnl(net,buy,qty);
         double pct=MarketMath.percentChange(net,buy);
         boolean hasOffers=lastMarketOfferCount>0 && Math.abs(price-lastMarketAverage)<0.005;
+        boolean hasBid=marketScreenshotMode && lastMarketBuyRequest>0;
         double quickNet=hasOffers?MarketMath.netPrice(lastMarketLowest,fee):0;
         double quickPnl=buy>0?quickNet-buy:0;
+        double margin=hasBid?net-lastMarketBuyRequest:0;
+        double marginPct=hasBid?margin/lastMarketBuyRequest*100.0:0;
+        double safeBid=hasOffers?net*0.85:0;
 
         LinearLayout result=column();
         result.setBackground(bg(0xFF101D2D,0xFF28506A,20));
         pad(result,18,18,18,18);
-        result.addView(text("ИТОГ ПО РЫНКУ",12,CYAN,true)); gap(result,6);
+        result.addView(text("РЕШЕНИЕ ПО РЫНКУ",12,CYAN,true)); gap(result,6);
         result.addView(text(lastSkin,20,WHITE,true)); gap(result,14);
 
         LinearLayout average=column();
         average.setBackground(bg(0xFF17283A,0xFF315D78,16));
         pad(average,16,13,16,13);
         average.addView(text("СРЕДНЯЯ ЦЕНА · "+(hasOffers?lastMarketOfferCount+" предложения":"введённая цена"),11,MUTED,true));
-        gap(5);
-        average.addView(text(fmt(price)+" G",29,WHITE,true));
-        gap(3);
+        gap(5); average.addView(text(fmt(price)+" G",29,WHITE,true)); gap(3);
         average.addView(text("После комиссии "+fmt(fee)+"%: "+fmt(net)+" G",14,CYAN,true));
         result.addView(average,lp(-1,-2)); gap(result,10);
 
-        if(buy>0){
-            LinearLayout profit=column();
-            profit.setBackground(bg(pnl>=0?0xFF12352F:0xFF3A202A,pnl>=0?0xFF2C8C70:0xFF9B4657,16));
-            pad(profit,16,13,16,13);
-            profit.addView(text("ТВОЙ РЕЗУЛЬТАТ · ПО СРЕДНЕМУ РЫНКУ",11,MUTED,true)); gap(4);
+        if(marketScreenshotMode){
+            if(hasBid){
+                LinearLayout decision=column();
+                int decisionColor=marginPct>=15?GREEN:(marginPct>=5?0xFFFFC46B:RED);
+                String verdict=marginPct>=15?"СТАВЬ ЗАПРОС":(marginPct>=5?"МОЖНО, НО ЛУЧШЕ ПОДОЖДАТЬ":"НЕ СТОИТ ПОКА");
+                decision.setBackground(bg(marginPct>=15?0xFF12352F:(marginPct>=5?0xFF3A3020:0xFF3A202A),decisionColor,16));
+                pad(decision,16,14,16,14);
+                decision.addView(text(verdict,21,decisionColor,true)); gap(decision,8);
+                decision.addView(text("Текущий запрос на покупку: "+fmt(lastMarketBuyRequest)+" G",14,WHITE,true)); gap(decision,5);
+                decision.addView(text("Ожидаемо после комиссии: "+fmt(net)+" G",14,WHITE,true)); gap(decision,5);
+                decision.addView(text("Зазор: "+(margin>=0?"+":"")+fmt(margin)+" G ("+(marginPct>=0?"+":"")+fmtPct(marginPct)+")",16,decisionColor,true)); gap(decision,8);
+                decision.addView(text("Разумный потолок запроса с запасом 15%: "+fmt(safeBid)+" G",13,CYAN,true)); gap(decision,4);
+                decision.addView(text("Не поднимай запрос выше этого уровня: комиссия и изменение рынка могут съесть прибыль.",11,MUTED,false));
+                result.addView(decision,lp(-1,-2)); gap(result,10);
+            }else{
+                result.addView(text("Не удалось найти верхний запрос на покупку на скриншоте. Без него нельзя честно посчитать зазор. Сделай скриншот, где видна строка «Запросов на покупку … от … G».",14,0xFFFFC46B,true)); gap(result,10);
+            }
+            if(hasOffers){
+                LinearLayout quick=column(); quick.setBackground(bg(PANEL,0xFF35445B,16)); pad(quick,15,12,15,12);
+                quick.addView(text("ПРОВЕРКА ПО САМОЙ НИЗКОЙ ЦЕНЕ",11,MUTED,true)); gap(4);
+                quick.addView(text(fmt(lastMarketLowest)+" G → "+fmt(quickNet)+" G после комиссии",14,WHITE,true)); gap(3);
+                if(hasBid)quick.addView(text("Зазор к текущему запросу: "+(quickPnl>=0?"+":"")+fmt(quickPnl)+" G",13,quickPnl>=0?GREEN:RED,true));
+                result.addView(quick,lp(-1,-2)); gap(result,8);
+            }
+            result.addView(text("Расчёт использует цену верхнего запроса как цену входа, а среднее четырёх дешёвых предложений — как ориентир выхода. Это оценка, не гарантия сделки.",11,MUTED,false)); gap(result,12);
+        }else if(buy>0){
+            LinearLayout profit=column(); profit.setBackground(bg(pnl>=0?0xFF12352F:0xFF3A202A,pnl>=0?0xFF2C8C70:0xFF9B4657,16)); pad(profit,16,13,16,13);
+            profit.addView(text("ТВОЙ РЕЗУЛЬТАТ",11,MUTED,true)); gap(4);
             profit.addView(text((pnl>=0?"+":"")+fmt(pnl)+" G",27,pnl>=0?GREEN:RED,true)); gap(3);
-            profit.addView(text("При покупке за "+fmt(buy)+" G · "+fmt(qty)+" шт. · "+(pct>=0?"+":"")+fmtPct(pct),13,WHITE,true));
+            profit.addView(text("Покупка за "+fmt(buy)+" G · "+fmt(qty)+" шт. · "+(pct>=0?"+":"")+fmtPct(pct),13,WHITE,true));
             result.addView(profit,lp(-1,-2)); gap(result,10);
         }else{
             result.addView(text("Укажи цену покупки — покажу ожидаемую прибыль.",13,MUTED,false)); gap(result,10);
-        }
-
-        if(hasOffers){
-            LinearLayout quick=column();
-            quick.setBackground(bg(PANEL,0xFF35445B,16));
-            pad(quick,15,12,15,12);
-            quick.addView(text("БЫСТРАЯ ПРОДАЖА",11,MUTED,true)); gap(4);
-            quick.addView(text("По самой низкой цене: "+fmt(lastMarketLowest)+" G",15,WHITE,true)); gap(3);
-            quick.addView(text("После комиссии: "+fmt(quickNet)+" G",14,CYAN,true)); gap(3);
-            if(buy>0)quick.addView(text("Прибыль: "+(quickPnl>=0?"+":"")+fmt(quickPnl)+" G за штуку",13,quickPnl>=0?GREEN:RED,true));
-            result.addView(quick,lp(-1,-2)); gap(result,8);
-            result.addView(text("Средняя цена — ориентир. Быстрая продажа по минимуму не гарантирована.",11,MUTED,false)); gap(result,12);
-        }else{
-            result.addView(text("Добавь скриншот рынка, чтобы увидеть среднюю цену и сценарий быстрой продажи.",12,MUTED,false)); gap(result,12);
         }
         button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
@@ -328,14 +341,13 @@ public class Main extends Activity {
             LinearLayout ocr=column(); ocr.setBackground(bg(PANEL,0xFF25334B,18)); pad(ocr,15,14,15,14);
             ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(8);
             ChartView cv=new ChartView(this); cv.set(lastOcrPrices,CYAN); ocr.addView(cv,lp(-1,150));
-            ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false));
-            body.addView(ocr,lp(-1,-2)); gap(body,12);
+            ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false)); body.addView(ocr,lp(-1,-2)); gap(body,12);
         }
         LinearLayout history=column(); history.setBackground(bg(PANEL,0xFF25334B,18)); pad(history,15,14,15,14);
         history.addView(text("PRICE HISTORY",10,CYAN,true)); gap(history,8);
         JSONArray h=readHistory(lastSkin);
-        if(h.length()<2) history.addView(text("Для графика нужно минимум две сохранённые точки цены.",11,MUTED,false));
-        else { Chart v=new Chart(this,h); history.addView(v,lp(-1,150)); }
+        if(h.length()<2)history.addView(text("Для графика нужно минимум две сохранённые точки цены.",11,MUTED,false));
+        else{Chart v=new Chart(this,h);history.addView(v,lp(-1,150));}
         body.addView(history,lp(-1,-2));
     }
 
@@ -376,7 +388,7 @@ public class Main extends Activity {
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
         TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
-        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;lastMarketAverage=0;lastMarketLowest=0;lastMarketOfferCount=0;tab=1;render();});
+        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;lastMarketAverage=0;lastMarketLowest=0;lastMarketBuyRequest=0;lastMarketOfferCount=0;marketScreenshotMode=false;tab=1;render();});
         del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
         body.addView(c,lp(-1,-2)); gap(body,10);
     }
@@ -664,6 +676,7 @@ public class Main extends Activity {
     private void handleMarketScreenshot(Text result,Bitmap bitmap,double[] graph){
         java.util.ArrayList<String> candidates=new java.util.ArrayList<>();
         java.util.ArrayList<String> prices=new java.util.ArrayList<>();
+        java.util.ArrayList<String> buyRequests=new java.util.ArrayList<>();
         for(Text.TextBlock block:result.getTextBlocks()){
             for(Text.Line line:block.getLines()){
                 String value=line.getText().trim();
@@ -675,6 +688,8 @@ public class Main extends Activity {
                 float bottom=bounds==null?1f:bounds.bottom/(float)bitmap.getHeight();
                 if(so2.app.MarketScreenshotParser.isSellerOfferPrice(value,left,top,right,bottom))
                     prices.add(value);
+                else if(so2.app.MarketScreenshotParser.isBuyRequestPrice(value,left,top,right,bottom))
+                    buyRequests.add(value);
                 String lower=value.toLowerCase(Locale.ROOT);
                 boolean itemNameZone=(top<0.12f && left<0.42f) ||
                     (left<0.34f && top>0.34f && top<0.52f);
@@ -695,7 +710,7 @@ public class Main extends Activity {
         }
         tab=1; render();
         final String[] choices=candidates.toArray(new String[0]);
-        Runnable applyPrice=()->chooseRecognizedPrice(prices);
+        Runnable applyPrice=()->chooseRecognizedPrice(prices,buyRequests);
         Runnable applyFirst=()->{
             if(candidates.size()==1 && skinField!=null)skinField.setText(candidates.get(0));
             applyPrice.run();
@@ -715,7 +730,12 @@ public class Main extends Activity {
         body.addView(summary);
     }
 
-    private void chooseRecognizedPrice(java.util.ArrayList<String> lines){
+    private void chooseRecognizedPrice(java.util.ArrayList<String> lines,java.util.ArrayList<String> buyRequests){
+        marketScreenshotMode=true;
+        lastMarketBuyRequest=0;
+        if(buyRequests!=null){
+            for(String line:buyRequests){Double bid=so2.app.MarketScreenshotParser.parsePrice(line);if(bid!=null)lastMarketBuyRequest=Math.max(lastMarketBuyRequest,bid);}
+        }
         if(lines==null||lines.isEmpty())return;
         java.util.ArrayList<Double> values=new java.util.ArrayList<>();
         for(String line:lines){
