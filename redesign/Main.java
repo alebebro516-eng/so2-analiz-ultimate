@@ -35,6 +35,7 @@ import java.util.Date;
 import java.util.Locale;
 
 public class Main extends Activity {
+    private static final double GAME_FEE_PERCENT=20.0;
     private static final int BG=0xFF080B14, PANEL=0xFF111827, PANEL2=0xFF151F33,
         CYAN=0xFF4DE7F5, PURPLE=0xFF9B72FF, MUTED=0xFF91A0B8,
         WHITE=0xFFF2F6FF, GREEN=0xFF55D6A4, RED=0xFFFF6B82;
@@ -46,7 +47,7 @@ public class Main extends Activity {
     private String lastSkin="";
     private Uri screenshotPreviewUri;
     private double lastPrice=0;
-    private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
+    private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="20";
     private double[] lastOcrPrices;
     private double lastMarketAverage=0, lastMarketLowest=0, lastMarketBuyRequest=0;
     private int lastMarketOfferCount=0;
@@ -68,8 +69,7 @@ public class Main extends Activity {
         formBuy=prefs.getString("form_buy","");
         formQty=prefs.getString("form_qty","1");
         formTarget=prefs.getString("form_target","");
-        formFee=prefs.getString("form_fee","20");
-        if(formFee==null||formFee.trim().isEmpty())formFee="20";
+        formFee="20";
         lastSkin=prefs.getString("last_skin","");
         try{lastPrice=Double.parseDouble(prefs.getString("last_price","0"));}catch(Exception ignored){lastPrice=0;}
         if(lastPrice<=0)lastSkin="";
@@ -80,7 +80,7 @@ public class Main extends Activity {
             captureAnalysisInputs();
             prefs.edit().putString("form_skin",formSkin).putString("form_price",formPrice)
                 .putString("form_buy",formBuy).putString("form_qty",formQty)
-                .putString("form_target",formTarget).putString("form_fee",formFee).apply();
+                .putString("form_target",formTarget).putString("form_fee","20").apply();
         }
     }
 
@@ -220,7 +220,7 @@ public class Main extends Activity {
                 String q=question.getText().toString().trim();
                 if(q.isEmpty()){question.setError("Напиши сообщение");return;}
                 appendAgentMessage(transcript,"Ты",q,true);
-                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),num(prefs.getString("form_fee","20")));
+                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),GAME_FEE_PERCENT);
                 appendAgentMessage(transcript,"SO2 Copilot",reply,false);
                 question.setText("");
                 scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
@@ -257,7 +257,7 @@ public class Main extends Activity {
         label(form,"ЦЕНА ПОКУПКИ"); buyField=field(form,"Сколько заплатил",true); buyField.setText(formBuy);
         label(form,"КОЛИЧЕСТВО"); qtyField=field(form,"1",false); qtyField.setText(formQty.isEmpty()?"1":formQty);
         label(form,"ЦЕЛЕВАЯ ЦЕНА"); targetField=field(form,"Необязательно",true); targetField.setText(formTarget);
-        label(form,"КОМИССИЯ, %"); feeField=field(form,"По умолчанию 20%",true); feeField.setText(formFee.isEmpty()?"20":formFee);
+        label(form,"КОМИССИЯ ИГРЫ"); feeField=field(form,"Фиксировано: 20%",false); feeField.setText("20% — изменить нельзя"); feeField.setFocusable(false); feeField.setClickable(false); feeField.setLongClickable(false);
         if(screenshotPreviewUri!=null){
             label(form,"ЗАГРУЖЕННЫЙ СКРИНШОТ");
             ImageView preview=new ImageView(this); preview.setAdjustViewBounds(true);
@@ -278,16 +278,16 @@ public class Main extends Activity {
         if(buyField!=null)formBuy=buyField.getText().toString();
         if(qtyField!=null)formQty=qtyField.getText().toString();
         if(targetField!=null)formTarget=targetField.getText().toString();
-        if(feeField!=null)formFee=feeField.getText().toString();
+        formFee="20";
     }
 
     private void calculate(){
         captureAnalysisInputs();
         String n=skinField.getText().toString().trim();
-        double price=num(priceField), buy=num(buyField), fee=num(feeField);
+        double price=num(priceField), buy=num(buyField), fee=GAME_FEE_PERCENT;
         if(n.isEmpty()||n.length()>160){toast("Название должно содержать от 1 до 160 символов");return;}
         double qty=num(qtyField), target=num(targetField);
-        if(!MarketMath.validInputs(price,buy,qty,target,fee)){toast("Проверь цену, количество, цель и комиссию");return;}
+        if(!MarketMath.validInputs(price,buy,qty,target,fee)){toast("Проверь цену и количество");return;}
         lastSkin=n; lastPrice=price;
         double net=MarketMath.netPrice(price,fee);
         double pct=MarketMath.percentChange(net,buy);
@@ -303,7 +303,7 @@ public class Main extends Activity {
         double manualBuy=num(buyField);
         double buy=marketScreenshotMode?lastMarketBuyRequest:manualBuy;
         double qty=Math.max(1,num(qtyField));
-        double fee=Math.max(0,Math.min(99.99,num(feeField)));
+        double fee=GAME_FEE_PERCENT;
         double net=MarketMath.netPrice(price,fee);
         double pnl=MarketMath.totalPnl(net,buy,qty);
         double pct=MarketMath.percentChange(net,buy);
