@@ -43,7 +43,7 @@ public class So2AgentTest {
     }
     @Test public void answersDoNotPretendToHaveLiveQuotes() throws Exception {
         String s=So2Agent.answer("Что купить?",portfolio(),new JSONArray());
-        assertTrue(s.contains("без проверенной рыночной истории"));
+        assertTrue(s.contains("без актуальных рыночных данных"));
     }
     @Test public void nullCollectionsAreHandled() {
         assertNotNull(So2Agent.summary(null,null));
