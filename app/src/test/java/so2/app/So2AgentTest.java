@@ -71,10 +71,10 @@ public class So2AgentTest {
         assertFalse(answer.contains("В портфеле: 2 позиции"));
     }
 
-    @Test public void agentExplainsFeeFormulaAndCurrentSetting() {
-        String answer=So2Agent.answer("Как ты считаешь комиссию?",new JSONArray(),new JSONArray(),7,15);
+    @Test public void agentExplainsFixedGameFee() {
+        String answer=So2Agent.answer("Как ты считаешь комиссию?",new JSONArray(),new JSONArray(),7,0);
         assertTrue(answer.contains("Чистая выручка"));
-        assertTrue(answer.contains("15.00%"));
+        assertTrue(answer.contains("фиксирована: 20%"));
     }
 
     @Test public void missingSavedPriceDoesNotInventLoss() throws Exception {
@@ -84,12 +84,11 @@ public class So2AgentTest {
         assertFalse(answer.contains("P/L без комиссии"));
     }
 
-    @Test public void customFeeChangesNetProfitAndInvalidFeeIsClamped() throws Exception {
-        String free=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,0);
+    @Test public void gameFeeAlwaysRemainsTwentyPercent() throws Exception {
+        String zero=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,0);
         String high=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,150);
-        assertTrue(free.contains("после комиссии 0.00%: выручка 24.00 G, P/L +4.00 G (+20.0%)"));
-        assertTrue(high.contains("после комиссии 99.99%"));
-        assertTrue(high.contains("P/L -20.00 G"));
+        assertTrue(zero.contains("после комиссии 20.00%: выручка 19.20 G, P/L -0.80 G (-4.0%)"));
+        assertTrue(high.contains("после комиссии 20.00%: выручка 19.20 G, P/L -0.80 G (-4.0%)"));
     }
 
     @Test public void answersSpecificSavedSkinQuestionWithoutClaimingLivePrice() throws Exception {
