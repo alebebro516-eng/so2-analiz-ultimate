@@ -20,7 +20,7 @@ public final class MarketScreenshotParser {
     public static String dataCoverageNote(int sellerOfferCount,boolean hasBuyRequest) {
         int count=Math.max(0,sellerOfferCount);
         if(count>=4 && hasBuyRequest) return "Распознано не менее четырёх предложений продавцов и верхний запрос покупателя. Всё равно проверь числа вручную.";
-        if(count>=2) return "Распознано только "+count+" предложения продавцов"+(hasBuyRequest+" и запрос покупателя.")+". Среднее менее устойчиво — проверь скриншот.";
+        if(count>=2) return "Распознано только "+count+" предложения продавцов"+(hasBuyRequest?" и запрос покупателя":"")+". Среднее менее устойчиво — проверь скриншот.";
         if(count==1) return "Найдено одно предложение продавца. Это ориентир, а не надёжная оценка рынка.";
         return "Цены продавцов не распознаны. Не используй этот скриншот для оценки предложения рынка.";
     }
