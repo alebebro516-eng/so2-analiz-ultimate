@@ -64,6 +64,13 @@ public class So2AgentTest {
         assertTrue(So2Agent.answer("Спасибо!",new JSONArray(),new JSONArray()).contains("Пожалуйста"));
     }
 
+    @Test public void namedSkinProfitQuestionGetsItemSpecificAnswer() throws Exception {
+        String answer=So2Agent.answer("Какая прибыль у AKR Tiger?",portfolio(),new JSONArray());
+        assertTrue(answer.contains("AKR Tiger"));
+        assertTrue(answer.contains("P/L без комиссии +4.00 G"));
+        assertFalse(answer.contains("В портфеле: 2 позиции"));
+    }
+
     @Test public void answersSpecificSavedSkinQuestionWithoutClaimingLivePrice() throws Exception {
         String answer=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray());
         assertTrue(answer.contains("AKR Tiger"));
