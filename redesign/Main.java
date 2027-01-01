@@ -553,7 +553,6 @@ public class Main extends Activity {
         if(feeField!=null)feeField.setText("20");
     }
     private void pickScreenshot(){
-        resetAnalysisForNewScreenshot();
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/*");
         try{startActivityForResult(i,PICK_SCREENSHOT);}catch(Exception e){toast("Не удалось открыть галерею");}
     }
@@ -587,7 +586,9 @@ public class Main extends Activity {
         }
         if(requestCode!=PICK_SCREENSHOT||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
+        resetAnalysisForNewScreenshot();
         screenshotPreviewUri=uri;
+        try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
         tab=1; render();
         toast("Скриншот загружен — распознаю текст");
         try{
