@@ -1,0 +1,25 @@
+package so2.app;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class MarketScreenshotParserTest {
+    @Test public void acceptsOfferPricesInRightHandRows() {
+        assertTrue(MarketScreenshotParser.isSellerOfferPrice("4700.00 G",.77f,.43f,.86f,.49f));
+        assertTrue(MarketScreenshotParser.isSellerOfferPrice("4 709.00 G",.76f,.54f,.87f,.60f));
+    }
+    @Test public void rejectsTopBuyOrderAndLeftSideNumbers() {
+        assertFalse(MarketScreenshotParser.isSellerOfferPrice("3860.00 G",.77f,.13f,.86f,.19f));
+        assertFalse(MarketScreenshotParser.isSellerOfferPrice("246268",.30f,.13f,.42f,.19f));
+        assertFalse(MarketScreenshotParser.isSellerOfferPrice("4700.00 G",.20f,.43f,.31f,.49f));
+    }
+    @Test public void parsesPricesWithOcrSpacingAndConfusions() {
+        assertEquals(4700.00,MarketScreenshotParser.parsePrice("4 7O0.00 G"),0.0001);
+        assertEquals(4709.00,MarketScreenshotParser.parsePrice("4709,00 G"),0.0001);
+    }
+    @Test public void rejectsNonPriceAndInvalidValues() {
+        assertNull(MarketScreenshotParser.parsePrice("246268 шт."));
+        assertNull(MarketScreenshotParser.parsePrice("0.00 G"));
+        assertNull(MarketScreenshotParser.parsePrice("no price"));
+    }
+}
