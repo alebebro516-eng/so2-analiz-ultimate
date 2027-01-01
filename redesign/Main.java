@@ -48,6 +48,8 @@ public class Main extends Activity {
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="0";
     private double[] lastOcrPrices;
+    private double lastMarketAverage=0, lastMarketLowest=0;
+    private int lastMarketOfferCount=0;
     private static final int PICK_SCREENSHOT=4102, EXPORT_PORTFOLIO=4103, EXPORT_BACKUP=4104, IMPORT_BACKUP=4105;
 
     @Override public void onCreate(Bundle b) {
@@ -272,7 +274,11 @@ public class Main extends Activity {
         LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
         result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
         result.addView(text(lastSkin,19,WHITE,true)); gap(result,8);
-        result.addView(text("Цена продажи: "+fmt(price),13,MUTED,false)); gap(result,5);
+        result.addView(text("Цена продажи (среднее рынка): "+fmt(price),13,MUTED,false)); gap(result,5);
+        if(lastMarketOfferCount>0 && Math.abs(price-lastMarketAverage)<0.005){
+            result.addView(text("Среднее по "+lastMarketOfferCount+" самым дешёвым предложениям",11,CYAN,false)); gap(result,4);
+            result.addView(text("Самое дешёвое предложение: "+fmt(lastMarketLowest),12,MUTED,false)); gap(result,5);
+        }
         result.addView(text("Комиссия ("+fmt(fee)+"%): −"+fmt(price-net),13,MUTED,false)); gap(result,5);
         result.addView(text("На руки после комиссии: "+fmt(net),15,CYAN,true)); gap(result,8);
         result.addView(text("Доходность: "+(buy>0?fmtPct(pct):"укажи цену покупки"),16,pct>=0?GREEN:RED,true)); gap(result,5);
@@ -333,7 +339,7 @@ public class Main extends Activity {
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
         TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
-        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;tab=1;render();});
+        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;lastMarketAverage=0;lastMarketLowest=0;lastMarketOfferCount=0;tab=1;render();});
         del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
         body.addView(c,lp(-1,-2)); gap(body,10);
     }
@@ -541,7 +547,7 @@ public class Main extends Activity {
     }
     private void resetAnalysisForNewScreenshot(){
         formSkin=""; formPrice=""; formBuy=""; formQty="1"; formTarget=""; formFee="20";
-        lastSkin=""; lastPrice=0; lastOcrPrices=null; screenshotPreviewUri=null;
+        lastSkin=""; lastPrice=0; lastOcrPrices=null; lastMarketAverage=0; lastMarketLowest=0; lastMarketOfferCount=0; screenshotPreviewUri=null;
         if(prefs!=null)prefs.edit().putString("form_skin","").putString("form_price","")
             .putString("form_buy","").putString("form_qty","1").putString("form_target","")
             .putString("form_fee","20").remove("last_skin").putString("last_price","0").apply();
@@ -674,20 +680,21 @@ public class Main extends Activity {
 
     private void chooseRecognizedPrice(java.util.ArrayList<String> lines){
         if(lines==null||lines.isEmpty())return;
-        if(lines.size()==1){
-            Double value=firstPrice(lines);
-            if(value!=null&&priceField!=null)priceField.setText(fmt(value));
-            return;
+        java.util.ArrayList<Double> values=new java.util.ArrayList<>();
+        for(String line:lines){
+            Double value=so2.app.MarketScreenshotParser.parsePrice(line);
+            if(value!=null && value>0)values.add(value);
         }
-        String[] options=lines.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("Выбери строку с ценой")
-            .setItems(options,(dialog,which)->{
-                java.util.ArrayList<String> one=new java.util.ArrayList<>();
-                one.add(options[which]);
-                Double value=firstPrice(one);
-                if(value!=null&&priceField!=null)priceField.setText(fmt(value));
-                else toast("Не удалось прочитать выбранную цену");
-            }).setNegativeButton("Ввести вручную",null).show();
+        if(values.isEmpty())return;
+        java.util.Collections.sort(values);
+        int count=Math.min(4,values.size());
+        double sum=0;
+        for(int i=0;i<count;i++)sum+=values.get(i);
+        lastMarketAverage=sum/count;
+        lastMarketLowest=values.get(0);
+        lastMarketOfferCount=count;
+        if(priceField!=null)priceField.setText(fmt(lastMarketAverage));
+        toast("Среднее по "+count+" самым дешёвым предложениям: "+fmt(lastMarketAverage));
     }
 
     private Double firstPrice(java.util.ArrayList<String> lines){
