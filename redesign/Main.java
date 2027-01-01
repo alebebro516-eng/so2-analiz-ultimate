@@ -625,18 +625,27 @@ public class Main extends Activity {
             for(Text.Line line:block.getLines()){
                 String value=line.getText().trim();
                 if(value.isEmpty())continue;
-                String normalized=value.replaceAll("\\s+","").replace("O","0").replace("o","0");
-                String lower=value.toLowerCase(Locale.ROOT);
-                boolean priceContext=lower.matches(".*(price|цена|стоим|купить|продать|sell|buy|market|рынок).*");
-                if(normalized.matches(".*\\d{1,6}[.,]\\d{1,4}.*") ||
-                   (priceContext && normalized.matches(".*\\d{1,7}.*")))
+                android.graphics.Rect bounds=line.getBoundingBox();
+                float left=bounds==null?0f:bounds.left/(float)bitmap.getWidth();
+                float top=bounds==null?0f:bounds.top/(float)bitmap.getHeight();
+                float right=bounds==null?1f:bounds.right/(float)bitmap.getWidth();
+                float bottom=bounds==null?1f:bounds.bottom/(float)bitmap.getHeight();
+                if(so2.app.MarketScreenshotParser.isSellerOfferPrice(value,left,top,right,bottom))
                     prices.add(value);
-                if(value.length()>=3 && value.length()<=80 &&
+                String lower=value.toLowerCase(Locale.ROOT);
+                boolean itemNameZone=(top<0.12f && left<0.42f) ||
+                    (left<0.34f && top>0.34f && top<0.52f);
+                if(itemNameZone && value.length()>=3 && value.length()<=80 &&
                    !value.matches(".*\\d{3,}.*") &&
-                   !lower.matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название|standoff|stand off|скины|фильтр|сортировка).*"))
+                   !lower.matches(".*(market|search|request|price|цена|поиск|запрос|лот|купить|продать|назад|название|standoff|stand off|скины|фильтр|сортировка|запросов).*"))
                     candidates.add(value);
             }
         }
+        java.util.Collections.sort(prices,(a,b)->{
+            Double pa=so2.app.MarketScreenshotParser.parsePrice(a);
+            Double pb=so2.app.MarketScreenshotParser.parsePrice(b);
+            if(pa==null)return 1;if(pb==null)return -1;return Double.compare(pa,pb);
+        });
         lastOcrPrices = graph!=null && graph.length>1 ? graph : null;
         if(candidates.isEmpty() && prices.isEmpty() && lastOcrPrices==null){
             toast("Не удалось распознать данные. Попробуй более чёткий скриншот."); return;
@@ -658,7 +667,7 @@ public class Main extends Activity {
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
         TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()
-            +" десятичных цен. "+(lastOcrPrices!=null?"График распознан. ":"")
+            NaN"График распознан. ":"")
             +"Проверь поля перед расчётом.",11,MUTED,false);
         body.addView(summary);
     }
@@ -683,19 +692,9 @@ public class Main extends Activity {
 
     private Double firstPrice(java.util.ArrayList<String> lines){
         // First prefer decimal prices; only accept integer values when line has an explicit price cue.
-        java.util.regex.Pattern pattern=java.util.regex.Pattern.compile("(\\d{1,6}[.,]\\d{1,4})");
         for(String line:lines){
-            String normalized=line.replace(" ","").replace("O","0").replace("o","0");
-            java.util.regex.Matcher m=pattern.matcher(normalized);
-            if(m.find())try{
-                double value=Double.parseDouble(m.group(1).replace(',','.'));
-                if(value>0)return value;
-            }catch(Exception ignored){}
-            String lower=line.toLowerCase(Locale.ROOT);
-            if(lower.matches(".*(price|цена|стоим|sell|buy).*")){
-                java.util.regex.Matcher integer=java.util.regex.Pattern.compile("(\\d{1,7})").matcher(normalized);
-                if(integer.find())try{double v=Double.parseDouble(integer.group(1));if(v>0)return v;}catch(Exception ignored){}
-            }
+            Double value=so2.app.MarketScreenshotParser.parsePrice(line);
+            if(value!=null)return value;
         }
         return null;
     }
