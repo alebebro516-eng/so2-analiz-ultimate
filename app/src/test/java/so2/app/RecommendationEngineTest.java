@@ -5,9 +5,12 @@ import static org.junit.Assert.*;
 
 public class RecommendationEngineTest {
     private MarketIntelligence.Result good(){return MarketIntelligence.analyze(10,10.5,11,11.2,11.4);}
-    private PriceForecast forecast(boolean available,double day3){
-        return new PriceForecast.Result(available,new double[]{day3,day3,day3},
-            new double[]{day3,day3,day3},new double[]{day3,day3,day3});
+    private PriceForecast.Result forecast(boolean rising){
+        long day=86400000L;
+        double[] prices=rising
+            ? new double[]{10,12,14,16,18}
+            : new double[]{30,26,23,21,18};
+        return PriceForecast.calculate(new long[]{day,2*day,3*day,4*day,5*day},prices);
     }
     @Test public void refusesSmallSamplesEvenWithLargeMargin(){
         RecommendationEngine.Result r=RecommendationEngine.evaluate(30,MarketIntelligence.analyze(10,11,12),null,20);
@@ -23,11 +26,15 @@ public class RecommendationEngineTest {
         assertEquals("ХОРОШИЙ ЗАЗОР",RecommendationEngine.evaluate(18,good(),null,20).verdict);
     }
     @Test public void forecastDownsideDowngradesStrongMargin(){
-        RecommendationEngine.Result r=RecommendationEngine.evaluate(20,good(),forecast(true,18),20);
+        PriceForecast.Result f=forecast(false);
+        assertTrue(f.available);
+        RecommendationEngine.Result r=RecommendationEngine.evaluate(20,good(),f,20);
         assertEquals("ЛУЧШЕ ПОДОЖДАТЬ",r.verdict);
         assertTrue(r.reason.contains("снижения"));
     }
     @Test public void positiveForecastDoesNotInventExtraConfidence(){
-        assertEquals("ХОРОШИЙ ЗАЗОР",RecommendationEngine.evaluate(18,good(),forecast(true,25),20).verdict);
+        PriceForecast.Result f=forecast(true);
+        assertTrue(f.available);
+        assertEquals("ХОРОШИЙ ЗАЗОР",RecommendationEngine.evaluate(18,good(),f,20).verdict);
     }
 }
