@@ -71,6 +71,13 @@ public class So2AgentTest {
         assertFalse(answer.contains("В портфеле: 2 позиции"));
     }
 
+    @Test public void missingSavedPriceDoesNotInventLoss() throws Exception {
+        JSONArray items=new JSONArray().put(new JSONObject().put("name","AKR Test").put("buy",10).put("qty",2));
+        String answer=So2Agent.answer("Что с AKR Test?",items,new JSONArray());
+        assertTrue(answer.contains("цена пока не указана"));
+        assertFalse(answer.contains("P/L без комиссии"));
+    }
+
     @Test public void customFeeChangesNetProfitAndInvalidFeeIsClamped() throws Exception {
         String free=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,0);
         String high=So2Agent.answer("Что с AKR Tiger?",portfolio(),new JSONArray(),7,150);
