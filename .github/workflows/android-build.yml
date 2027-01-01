@@ -55,6 +55,7 @@ jobs:
           cp redesign/So2Agent.java app/src/main/java/so2/app/So2Agent.java
           cp redesign/BackupCrypto.java app/src/main/java/so2/app/BackupCrypto.java
           cp redesign/MarketScreenshotParser.java app/src/main/java/so2/app/MarketScreenshotParser.java
+          cp redesign/PriceForecast.java app/src/main/java/so2/app/PriceForecast.java
           cp redesign/ic_launcher.xml app/src/main/res/drawable/ic_launcher.xml
           cp redesign/ic_launcher_photo.jpg app/src/main/res/drawable-nodpi/ic_launcher_photo.jpg
           python3 - <<'PY'
@@ -102,6 +103,8 @@ jobs:
           test -s app/src/test/java/so2/app/BackupCryptoTest.java
           test -s app/src/main/java/so2/app/MarketScreenshotParser.java
           test -s app/src/test/java/so2/app/MarketScreenshotParserTest.java
+          test -s app/src/main/java/so2/app/PriceForecast.java
+          test -s app/src/test/java/so2/app/PriceForecastTest.java
           grep -q 'setContentView(root)' app/src/main/java/so2/app/Main.java
       - uses: actions/setup-java@v4
         with:
