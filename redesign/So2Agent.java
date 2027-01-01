@@ -111,9 +111,12 @@ public final class So2Agent {
                 if(price>0)b.append("последняя сохранённая цена ").append(String.format(Locale.US,"%.2f",price)).append(" G");
                 else b.append("цена пока не указана");
                 if(buy>0&&qty>0){
-                    double pnl=(price-buy)*qty;
-                    b.append("; покупка ").append(String.format(Locale.US,"%.2f",buy)).append(" G за единицу; P/L без учёта комиссии ")
-                     .append(String.format(Locale.US,"%+.2f",pnl)).append(" G");
+                    double pnl=(price-buy)*qty, invested=buy*qty, marketValue=price*qty, roi=(price-buy)/buy*100.0;
+                    b.append("; покупка ").append(String.format(Locale.US,"%.2f",buy)).append(" G за единицу")
+                     .append("; вложено ").append(String.format(Locale.US,"%.2f",invested)).append(" G")
+                     .append("; оценка по сохранённой цене ").append(String.format(Locale.US,"%.2f",marketValue)).append(" G")
+                     .append("; P/L без комиссии ").append(String.format(Locale.US,"%+.2f",pnl)).append(" G (")
+                     .append(String.format(Locale.US,"%+.1f",roi)).append("%)");
                 }
                 if(target>0)b.append("; цель ").append(String.format(Locale.US,"%.2f",target)).append(" G");
                 long updated=o.optLong("updated",0);
