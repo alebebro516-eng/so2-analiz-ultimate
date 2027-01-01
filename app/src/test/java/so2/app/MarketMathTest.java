@@ -45,4 +45,9 @@ public class MarketMathTest {
         assertEquals(0.0,MarketMath.breakEvenSellPrice(10,100),0.0);
     }
 
+    @Test public void calculatesNetProfitForMultipleAndFractionalItems() {
+        assertEquals(30.0,MarketMath.totalPnl(MarketMath.netPrice(50.0,20.0),30.0,3.0),0.000001);
+        assertEquals(5.0,MarketMath.totalPnl(MarketMath.netPrice(25.0,20.0),15.0,1.0),0.000001);
+    }
+
 }
