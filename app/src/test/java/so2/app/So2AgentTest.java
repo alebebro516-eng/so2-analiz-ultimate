@@ -71,6 +71,12 @@ public class So2AgentTest {
         assertFalse(answer.contains("В портфеле: 2 позиции"));
     }
 
+    @Test public void agentExplainsFeeFormulaAndCurrentSetting() {
+        String answer=So2Agent.answer("Как ты считаешь комиссию?",new JSONArray(),new JSONArray(),7,15);
+        assertTrue(answer.contains("Чистая выручка"));
+        assertTrue(answer.contains("15.00%"));
+    }
+
     @Test public void missingSavedPriceDoesNotInventLoss() throws Exception {
         JSONArray items=new JSONArray().put(new JSONObject().put("name","AKR Test").put("buy",10).put("qty",2));
         String answer=So2Agent.answer("Что с AKR Test?",items,new JSONArray());
