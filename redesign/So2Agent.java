@@ -83,6 +83,9 @@ public final class So2Agent {
             b.append("\n\nСначала обнови устаревшие цены, затем оцени решение. Я не могу гарантировать будущую цену.");
             return b.toString();
         }
+        if(q.contains("комисс")||q.contains("roi")||q.contains("окуп")||q.contains("рентаб")){
+            return "Я считаю комиссию со стороны продажи. Чистая выручка = цена продажи × количество × (1 − комиссия / 100). Чистый P/L = чистая выручка − сумма покупки. В ответе по конкретному скину показываю результат и до комиссии, и после неё. Использую комиссию "+String.format(Locale.US,"%.2f",fee)+"% из сохранённых настроек.";
+        }
         if(q.contains("свеж")||q.contains("давн")||q.contains("обнов")||q.contains("актуаль")){
             int old=0,unknown=0;long now=System.currentTimeMillis(),limit=Math.max(1,staleDays)*24L*60L*60L*1000L;
             if(portfolio!=null)for(int i=0;i<portfolio.length();i++){JSONObject o=portfolio.optJSONObject(i);if(o==null)continue;long t=o.optLong("updated",0);if(t<=0)unknown++;else if(t<=now&&now-t>limit)old++;}
