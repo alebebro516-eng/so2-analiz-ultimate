@@ -35,7 +35,11 @@ public final class PriceHistoryHealth {
             if(Double.isFinite(move)){moves.add(move);max=Math.max(max,move);}
         }
         Collections.sort(moves);
-        double median=moves.isEmpty()?0:moves.get(moves.size()/2);
+        double median=0;
+        if(!moves.isEmpty()){
+            int middle=moves.size()/2;
+            median=moves.size()%2==1?moves.get(middle):(moves.get(middle-1)+moves.get(middle))/2.0;
+        }
         return new Result(points.size(),age,median,max,age>Math.max(1,staleAfterDays),max>=30.0||median>=15.0);
     }
     public static String label(Result r){
