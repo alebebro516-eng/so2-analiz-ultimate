@@ -295,7 +295,7 @@ public class Main extends Activity {
         average.setBackground(bg(0xFF17283A,0xFF315D78,16));
         pad(average,16,13,16,13);
         average.addView(text("СРЕДНЯЯ ЦЕНА · "+(hasOffers?lastMarketOfferCount+" предложения":"введённая цена"),11,MUTED,true));
-        gap(average,5); average.addView(text(fmt(price)+" G",29,WHITE,true)); gap(result,3);
+        gap(average,5); average.addView(text(fmt(price)+" G",29,WHITE,true)); gap(average,3);
         average.addView(text("После комиссии "+fmt(fee)+"%: "+fmt(net)+" G",14,CYAN,true));
         result.addView(average,lp(-1,-2)); gap(result,10);
 
@@ -337,20 +337,51 @@ public class Main extends Activity {
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
         body.addView(result,lp(-1,-2)); gap(body,12);
 
-        if(lastOcrPrices!=null && lastOcrPrices.length>1){
+        /* Raw graph screenshots are not shown in the market-decision flow. */
+        if(false && lastOcrPrices!=null && lastOcrPrices.length>1){
             LinearLayout ocr=column(); ocr.setBackground(bg(PANEL,0xFF25334B,18)); pad(ocr,15,14,15,14);
             ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(ocr,8);
             ChartView cv=new ChartView(this); cv.set(lastOcrPrices,CYAN); ocr.addView(cv,lp(-1,150));
             ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false)); body.addView(ocr,lp(-1,-2)); gap(body,12);
         }
-        LinearLayout history=column(); history.setBackground(bg(PANEL,0xFF25334B,18)); pad(history,15,14,15,14);
-        history.addView(text("PRICE HISTORY",10,CYAN,true)); gap(history,8);
-        JSONArray h=readHistory(lastSkin);
-        if(h.length()<2)history.addView(text("Для графика нужно минимум две сохранённые точки цены.",11,MUTED,false));
-        else{Chart v=new Chart(this,h);history.addView(v,lp(-1,150));}
-        body.addView(history,lp(-1,-2));
+        addForecastCard(result,lastSkin);
     }
 
+    private void addForecastCard(LinearLayout parent,String name){
+        JSONArray history=readHistory(name);
+        long[] times=new long[history.length()];
+        double[] prices=new double[history.length()];
+        for(int i=0;i<history.length();i++){
+            JSONObject point=history.optJSONObject(i);
+            if(point==null)continue;
+            times[i]=point.optLong("t",0);
+            prices[i]=point.optDouble("p",Double.NaN);
+        }
+        so2.app.PriceForecast.Result forecast=so2.app.PriceForecast.calculate(times,prices);
+        LinearLayout card=column();
+        card.setBackground(bg(PANEL,0xFF315D78,18));
+        pad(card,15,14,15,14);
+        card.addView(text("ПЕРСПЕКТИВА ЦЕНЫ",11,CYAN,true)); gap(card,6);
+        if(!forecast.available){
+            card.addView(text("Пока недостаточно истории для прогноза. Нужны минимум 5 замеров цены за период не менее суток. Каждый новый скриншот будет добавлять точку наблюдения.",13,MUTED,false));
+        }else{
+            card.addView(text("Оценка по устойчивому экспоненциальному тренду с затуханием и диапазоном неопределённости. Это не гарантия будущей цены.",11,MUTED,false)); gap(card,8);
+            String[] labels={"Через 1 день","Через 3 дня","Через 7 дней"};
+            double[] values={forecast.day1,forecast.day3,forecast.day7};
+            double[] lows={forecast.low1,forecast.low3,forecast.low7};
+            double[] highs={forecast.high1,forecast.high3,forecast.high7};
+            for(int i=0;i<labels.length;i++){
+                LinearLayout line=row();
+                LinearLayout left=column(); left.addView(text(labels[i],12,WHITE,true));
+                left.addView(text(fmt(lows[i])+"–"+fmt(highs[i])+" G · диапазон",10,MUTED,false));
+                line.addView(left,new LinearLayout.LayoutParams(0,-2,1));
+                line.addView(text(fmt(values[i])+" G",16,CYAN,true));
+                card.addView(line,lp(-1,-2)); gap(card,7);
+            }
+            card.addView(text("Точность прогноза зависит от количества и регулярности прошлых замеров. При резком изменении рынка диапазон может не покрыть фактическую цену.",10,MUTED,false));
+        }
+        parent.addView(card,lp(-1,-2));
+    }
     private void portfolio(){
         heading("MY ASSETS  /  03","Портфель","Локальный учёт покупок и оценка по последней введённой цене.");
         JSONArray a=readArray("portfolio"); double total=0,cost=0;
