@@ -220,7 +220,7 @@ public class Main extends Activity {
                 String q=question.getText().toString().trim();
                 if(q.isEmpty()){question.setError("Напиши сообщение");return;}
                 appendAgentMessage(transcript,"Ты",q,true);
-                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),prefs.getFloat("fee_percent",20f));
+                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),num(prefs.getString("form_fee","20")));
                 appendAgentMessage(transcript,"SO2 Copilot",reply,false);
                 question.setText("");
                 scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
@@ -511,6 +511,7 @@ public class Main extends Activity {
     private JSONArray readHistory(String name){try{return new JSONArray(prefs.getString("history_"+name,"[]"));}catch(Exception e){return new JSONArray();}}
     private boolean finite(double value){return !Double.isNaN(value)&&!Double.isInfinite(value);}
     private double num(EditText e){if(e==null)return 0;try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
+    private double num(String value){if(value==null)return 20;try{return Double.parseDouble(value.trim().replace(',','.'));}catch(Exception ex){return 20;}}
     private String fmt(double v){return String.format(Locale.US,"%.2f",v);}
     private String fmtPct(double v){return String.format(Locale.US,"%+.1f%%",v);}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
