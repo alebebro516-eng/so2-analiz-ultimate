@@ -17,6 +17,14 @@ public class MarketScreenshotParserTest {
         assertEquals(4700.00,MarketScreenshotParser.parsePrice("4 7O0.00 G"),0.0001);
         assertEquals(4709.00,MarketScreenshotParser.parsePrice("4709,00 G"),0.0001);
     }
+    @Test public void averagesFourCheapestOffersInsteadOfOnlyFirst() {
+        assertEquals(14.25,MarketScreenshotParser.averageLowestFour(8,15,16,18),0.0001);
+        assertEquals(11.4,MarketMath.netPrice(MarketScreenshotParser.averageLowestFour(8,15,16,18),20),0.0001);
+    }
+    @Test public void ignoresInvalidOffersAndUsesAvailableOffers() {
+        assertEquals(11.5,MarketScreenshotParser.averageLowestFour(8,15,Double.NaN,-1),0.0001);
+        assertTrue(Double.isNaN(MarketScreenshotParser.averageLowestFour(Double.NaN,0,-1)));
+    }
     @Test public void rejectsNonPriceAndInvalidValues() {
         assertNull(MarketScreenshotParser.parsePrice("246268 шт."));
         assertNull(MarketScreenshotParser.parsePrice("0.00 G"));
