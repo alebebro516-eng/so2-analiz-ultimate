@@ -19,9 +19,9 @@ public final class So2Agent {
             double q=number(o,"qty",1),p=number(o,"price",0),b=number(o,"buy",0);
             if(q<=0||p<0||b<=0)continue; value+=p*q; cost+=b*q; valid++;
         }
-        double pnl=value-cost; double pct=cost>0?pnl/cost*100.0:0;
-        return String.format(Locale.US,"В портфеле: %d позиций · оценка %.2f · вложено %.2f · P/L %+.2f (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
-            valid,value,cost,pnl,pct,watchlist==null?0:watchlist.length());
+        double netValue=value*0.80; double pnl=netValue-cost; double pct=cost>0?pnl/cost*100.0:0;
+        return String.format(Locale.US,"В портфеле: %d позиций · рыночная оценка %.2f G · чистая выручка после комиссии 20%% %.2f G · вложено %.2f G · чистый P/L %+.2f G (%+.1f%%). В избранном: %d. Цены основаны на твоих последних сохранённых значениях.",
+            valid,value,netValue,cost,pnl,pct,watchlist==null?0:watchlist.length());
     }
     public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist){ return insights(portfolio,watchlist,7,5); }
     public static ArrayList<String> insights(JSONArray portfolio,JSONArray watchlist,int staleDays){ return insights(portfolio,watchlist,staleDays,5); }
@@ -36,7 +36,7 @@ public final class So2Agent {
             long updated=o.optLong("updated",0);
             if(updated<=0)unknownAge++; else if(updated<=now && now-updated>week)stale++;
             if(b<=0||q<=0||p<=0){missing++;continue;}
-            double pnl=(p-b)*q; totalPnl+=pnl;
+            double pnl=(p*0.80-b)*q; totalPnl+=pnl;
             if(pnl<0){losses++;if(pnl<largestLoss){largestLoss=pnl;largestLossName=name;}}
             if(t>0&&p>=t){hits++;out.add(name+": достигнута целевая цена (по последней сохранённой котировке).");}
             else if(t>0&&p<t&&p>=t*(1.0-Math.max(1,Math.min(50,nearTargetPercent))/100.0))nearTargets++;
