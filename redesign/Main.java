@@ -363,6 +363,15 @@ public class Main extends Activity {
                 intelligence.addView(text("Медиана: "+fmt(marketCheck.median)+" G · разброс: "+fmt(marketCheck.spreadPercent)+"% · выбросов: "+marketCheck.suspiciousCount,11,WHITE,true)); gap(intelligence,4);
                 intelligence.addView(text(so2.app.MarketIntelligence.explanation(marketCheck),10,MUTED,false));
                 result.addView(intelligence,lp(-1,-2)); gap(result,8);
+                so2.app.PriceHistoryHealth.Result historyHealth=historyHealthFor(lastSkin);
+                LinearLayout historyCard=column();
+                int historyColor=historyHealth.stale||historyHealth.volatileMarket?0xFFFFC46B:GREEN;
+                historyCard.setBackground(bg(PANEL,0xFF35445B,15)); pad(historyCard,14,12,14,12);
+                historyCard.addView(text("КОНТРОЛЬ ИСТОРИИ ЦЕН",10,CYAN,true)); gap(historyCard,5);
+                historyCard.addView(text(so2.app.PriceHistoryHealth.label(historyHealth),14,historyColor,true)); gap(historyCard,4);
+                historyCard.addView(text("Наблюдений: "+historyHealth.observations+" · последнее обновление: "+(historyHealth.ageDays<0?"нет данных":historyHealth.ageDays+" дн. назад"),11,WHITE,true)); gap(historyCard,4);
+                historyCard.addView(text(so2.app.PriceHistoryHealth.explanation(historyHealth),10,MUTED,false));
+                result.addView(historyCard,lp(-1,-2)); gap(result,8);
 
                 LinearLayout quick=column(); quick.setBackground(bg(PANEL,0xFF35445B,16)); pad(quick,15,12,15,12);
                 quick.addView(text("ПРОВЕРКА ПО САМОЙ НИЗКОЙ ЦЕНЕ",11,MUTED,true)); gap(quick,4);
