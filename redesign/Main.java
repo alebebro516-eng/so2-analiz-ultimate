@@ -667,7 +667,7 @@ public class Main extends Activity {
                 }).setNegativeButton("Пропустить",(d,w)->applyFirst.run()).show();
         }else applyFirst.run();
         TextView summary=text("OCR: "+candidates.size()+" вариантов названия, "+prices.size()
-            NaN"График распознан. ":"")
+            +" цен продавцов. "+(lastOcrPrices!=null?"График распознан. ":"")
             +"Проверь поля перед расчётом.",11,MUTED,false);
         body.addView(summary);
     }
