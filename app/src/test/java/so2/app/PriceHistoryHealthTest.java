@@ -39,7 +39,7 @@ public class PriceHistoryHealthTest {
     @Test public void duplicateTimestampsDoNotInflateHistoryDepth(){
         PriceHistoryHealth.Result r=PriceHistoryHealth.analyze(
             new long[]{DAY,DAY,2*DAY,2*DAY,3*DAY},
-            new double[]{10,100,110,111,121},3*DAY,7);
+            new double[]{8,10,9,11,12.1},3*DAY,7);
         assertEquals(3,r.observations);
         assertEquals(10.0,r.medianMovePercent,0.001);
         assertEquals("МАЛО НАБЛЮДЕНИЙ",PriceHistoryHealth.label(r));
