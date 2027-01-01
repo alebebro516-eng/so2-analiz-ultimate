@@ -220,7 +220,7 @@ public class Main extends Activity {
                 String q=question.getText().toString().trim();
                 if(q.isEmpty()){question.setError("Напиши сообщение");return;}
                 appendAgentMessage(transcript,"Ты",q,true);
-                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7));
+                String reply=So2Agent.answer(q,readArray("portfolio"),readArray("watchlist"),prefs.getInt("stale_days",7),prefs.getFloat("fee_percent",20f));
                 appendAgentMessage(transcript,"SO2 Copilot",reply,false);
                 question.setText("");
                 scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
