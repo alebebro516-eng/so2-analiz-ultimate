@@ -62,4 +62,15 @@ public class MarketScreenshotParserTest {
         assertNull(MarketScreenshotParser.parsePrice("0.00 G"));
         assertNull(MarketScreenshotParser.parsePrice("no price"));
     }
+
+    @Test public void reportsOcrCoverageWithoutClaimingAccuracy() {
+        assertEquals("ХОРОШИЙ ОБЪЁМ ДАННЫХ",MarketScreenshotParser.dataCoverage(4,true));
+        assertEquals("СРЕДНИЙ ОБЪЁМ ДАННЫХ",MarketScreenshotParser.dataCoverage(2,false));
+        assertEquals("МАЛО ДАННЫХ",MarketScreenshotParser.dataCoverage(1,true));
+        assertEquals("НЕДОСТАТОЧНО ДАННЫХ",MarketScreenshotParser.dataCoverage(0,true));
+        assertTrue(MarketScreenshotParser.dataCoverageNote(1,false).contains("одно предложение"));
+        assertTrue(MarketScreenshotParser.dataCoverageNote(0,false).contains("не распознаны"));
+        assertTrue(MarketScreenshotParser.dataCoverageNote(4,true).contains("проверь числа вручную"));
+    }
+
 }
