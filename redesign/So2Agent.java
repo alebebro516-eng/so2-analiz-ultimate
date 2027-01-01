@@ -54,9 +54,13 @@ public final class So2Agent {
         return out;
     }
     public static String answer(String question,JSONArray portfolio,JSONArray watchlist){
-        return answer(question,portfolio,watchlist,7);
+        return answer(question,portfolio,watchlist,7,20);
     }
     public static String answer(String question,JSONArray portfolio,JSONArray watchlist,int staleDays){
+        return answer(question,portfolio,watchlist,staleDays,20);
+    }
+    public static String answer(String question,JSONArray portfolio,JSONArray watchlist,int staleDays,double feePercent){
+        double fee=Math.max(0,Math.min(99.99,Double.isNaN(feePercent)||Double.isInfinite(feePercent)?20:feePercent));
         String q=question==null?"":question.toLowerCase(Locale.ROOT).trim();
         q=q.replace('ё','е');
         String base=summary(portfolio,watchlist);
@@ -65,7 +69,7 @@ public final class So2Agent {
             return "Привет! Давай разберёмся. Могу объяснить состояние портфеля, прибыль и убыток, риски, цели и свежесть записанных цен. Что посмотрим?";
         if(q.matches(".*(что умеешь|умеешь|помощь|как пользоваться|что можешь|команды|help).*"))
             return "Я могу:\n• посчитать состояние портфеля и P/L;\n• найти позиции с убытком и просроченными котировками;\n• проверить достижение и близость целей;\n• объяснить, каких данных не хватает.\n\nЯ работаю без платной подписки и интернета. Цены беру только из твоих записей.";
-        String itemReply=answerForNamedItem(q,portfolio,watchlist);
+        String itemReply=answerForNamedItem(q,portfolio,watchlist,fee);
         if(itemReply!=null)return itemReply;
         if(q.contains("портф")||q.contains("прибыл")||q.contains("убыт")||q.contains("минус")||q.contains("в плюсе")||q.contains("p/l")||q.contains("pl")||q.contains("сколько заработал")||q.contains("сколько потерял")){
             ArrayList<String> list=insights(portfolio,watchlist,staleDays);StringBuilder b=new StringBuilder(base).append("\n\nЧто заметил:");
@@ -98,7 +102,7 @@ public final class So2Agent {
             return "Пожалуйста! Если хочешь, можем пройтись по конкретной позиции или проверить расчёт ещё раз.";
         return "Понял вопрос, но пока не уверен, что именно нужно проверить. Попробуй спросить проще: «Как дела с портфелем?», «Какие риски?», «Какие цели достигнуты?» или «Какие цены устарели?».\n\n"+base;
     }
-    private static String answerForNamedItem(String question,JSONArray portfolio,JSONArray watchlist){
+    private static String answerForNamedItem(String question,JSONArray portfolio,JSONArray watchlist,double feePercent){
         JSONArray[] sources={portfolio,watchlist};
         for(int s=0;s<sources.length;s++){
             JSONArray items=sources[s];if(items==null)continue;
@@ -112,11 +116,16 @@ public final class So2Agent {
                 else b.append("цена пока не указана");
                 if(buy>0&&qty>0){
                     double pnl=(price-buy)*qty, invested=buy*qty, marketValue=price*qty, roi=(price-buy)/buy*100.0;
+                    double netValue=price*(1.0-feePercent/100.0)*qty, netPnl=netValue-invested, netRoi=netPnl/invested*100.0;
                     b.append("; покупка ").append(String.format(Locale.US,"%.2f",buy)).append(" G за единицу")
                      .append("; вложено ").append(String.format(Locale.US,"%.2f",invested)).append(" G")
                      .append("; оценка по сохранённой цене ").append(String.format(Locale.US,"%.2f",marketValue)).append(" G")
                      .append("; P/L без комиссии ").append(String.format(Locale.US,"%+.2f",pnl)).append(" G (")
-                     .append(String.format(Locale.US,"%+.1f",roi)).append("%)");
+                     .append(String.format(Locale.US,"%+.1f",roi)).append("%)")
+                     .append("; после комиссии ").append(String.format(Locale.US,"%.2f",feePercent)).append("%: выручка ")
+                     .append(String.format(Locale.US,"%.2f",netValue)).append(" G, P/L ")
+                     .append(String.format(Locale.US,"%+.2f",netPnl)).append(" G (")
+                     .append(String.format(Locale.US,"%+.1f",netRoi)).append("%)");
                 }
                 if(target>0)b.append("; цель ").append(String.format(Locale.US,"%.2f",target)).append(" G");
                 long updated=o.optLong("updated",0);
