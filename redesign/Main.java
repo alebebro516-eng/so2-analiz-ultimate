@@ -49,6 +49,7 @@ public class Main extends Activity {
     private double lastPrice=0;
     private String formSkin="", formPrice="", formBuy="", formQty="1", formTarget="", formFee="20";
     private double[] lastOcrPrices;
+    private double[] lastMarketOffers;
     private double lastMarketAverage=0, lastMarketLowest=0, lastMarketBuyRequest=0;
     private int lastMarketOfferCount=0;
     private boolean marketScreenshotMode=false;
@@ -347,6 +348,16 @@ public class Main extends Activity {
                 result.addView(text("Не удалось найти верхний запрос на покупку на скриншоте. Без него нельзя честно посчитать зазор. Сделай скриншот, где видна строка «Запросов на покупку … от … G».",14,0xFFFFC46B,true)); gap(result,10);
             }
             if(hasOffers){
+                so2.app.MarketIntelligence.Result marketCheck=so2.app.MarketIntelligence.analyze(lastMarketOffers);
+                LinearLayout intelligence=column();
+                int qualityColor=marketCheck.suspiciousCount>0||marketCheck.spreadPercent>25?0xFFFFC46B:GREEN;
+                intelligence.setBackground(bg(0xFF17283A,0xFF315D78,15)); pad(intelligence,14,12,14,12);
+                intelligence.addView(text("ПРОВЕРКА КАЧЕСТВА ВЫБОРКИ",10,CYAN,true)); gap(intelligence,5);
+                intelligence.addView(text(so2.app.MarketIntelligence.qualityLabel(marketCheck),15,qualityColor,true)); gap(intelligence,4);
+                intelligence.addView(text("Медиана: "+fmt(marketCheck.median)+" G · разброс: "+fmt(marketCheck.spreadPercent)+"% · выбросов: "+marketCheck.suspiciousCount,11,WHITE,true)); gap(intelligence,4);
+                intelligence.addView(text(so2.app.MarketIntelligence.explanation(marketCheck),10,MUTED,false));
+                result.addView(intelligence,lp(-1,-2)); gap(result,8);
+
                 LinearLayout quick=column(); quick.setBackground(bg(PANEL,0xFF35445B,16)); pad(quick,15,12,15,12);
                 quick.addView(text("ПРОВЕРКА ПО САМОЙ НИЗКОЙ ЦЕНЕ",11,MUTED,true)); gap(quick,4);
                 quick.addView(text(fmt(lastMarketLowest)+" G → "+fmt(quickNet)+" G после комиссии",14,WHITE,true)); gap(quick,3);
@@ -460,7 +471,7 @@ public class Main extends Activity {
         TextView update=text("ОБНОВИТЬ ЦЕНУ",10,CYAN,true); actions.addView(update);
         View sp=new View(this); actions.addView(sp,new LinearLayout.LayoutParams(0,1,1));
         TextView del=text("УДАЛИТЬ",10,RED,true); actions.addView(del);
-        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;lastMarketAverage=0;lastMarketLowest=0;lastMarketBuyRequest=0;lastMarketOfferCount=0;marketScreenshotMode=false;tab=1;render();});
+        c.addView(actions); update.setOnClickListener(v->{formSkin=name;formPrice=price>0?fmt(price):"";formBuy=portfolioMode?String.valueOf(o.optDouble("buy",0)):"";formQty=portfolioMode?String.valueOf(o.optDouble("qty",1)):"1";formTarget=portfolioMode?String.valueOf(o.optDouble("target",0)):"";formFee="20";lastSkin="";lastPrice=0;lastOcrPrices=null;lastMarketAverage=0;lastMarketLowest=0;lastMarketBuyRequest=0;lastMarketOfferCount=0;lastMarketOffers=null;marketScreenshotMode=false;tab=1;render();});
         del.setOnClickListener(v->{removeItem(portfolioMode?"portfolio":"watchlist",name);render();});
         body.addView(c,lp(-1,-2)); gap(body,10);
     }
@@ -678,7 +689,7 @@ public class Main extends Activity {
     }
     private void resetAnalysisForNewScreenshot(){
         formSkin=""; formPrice=""; formBuy=""; formQty="1"; formTarget=""; formFee="20";
-        lastSkin=""; lastPrice=0; lastOcrPrices=null; lastMarketAverage=0; lastMarketLowest=0; lastMarketOfferCount=0; screenshotPreviewUri=null;
+        lastSkin=""; lastPrice=0; lastOcrPrices=null; lastMarketAverage=0; lastMarketLowest=0; lastMarketOfferCount=0; lastMarketOffers=null; screenshotPreviewUri=null;
         if(prefs!=null)prefs.edit().putString("form_skin","").putString("form_price","")
             .putString("form_buy","").putString("form_qty","1").putString("form_target","")
             .putString("form_fee","20").remove("last_skin").putString("last_price","0").apply();
@@ -834,6 +845,7 @@ public class Main extends Activity {
         int count=Math.min(4,values.size());
         double[] offerValues=new double[values.size()];
         for(int i=0;i<values.size();i++)offerValues[i]=values.get(i);
+        lastMarketOffers=offerValues;
         lastMarketAverage=so2.app.MarketScreenshotParser.averageLowestFour(offerValues);
         lastMarketLowest=values.get(0);
         lastMarketOfferCount=count;
