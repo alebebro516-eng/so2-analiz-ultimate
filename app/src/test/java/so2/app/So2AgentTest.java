@@ -104,4 +104,28 @@ public class So2AgentTest {
         assertTrue(answer.contains("не текущая котировка"));
     }
 
+
+    @Test public void summarySkipsMissingAndOutOfRangePortfolioValues() throws Exception {
+        JSONArray items=new JSONArray()
+            .put(new JSONObject().put("name","Missing price").put("price",0).put("buy",10).put("qty",1))
+            .put(new JSONObject().put("name","Negative qty").put("price",20).put("buy",10).put("qty",-1))
+            .put(new JSONObject().put("name","Huge value").put("price",1.0e15).put("buy",10).put("qty",1))
+            .put(new JSONObject().put("name","Valid").put("price",10).put("buy",8).put("qty",2));
+        String s=So2Agent.summary(items,new JSONArray());
+        assertTrue(s.contains("В портфеле: 1 позиций"));
+        assertTrue(s.contains("рыночная оценка 20.00 G"));
+        assertTrue(s.contains("чистая выручка после комиссии 20% 16.00 G"));
+        assertTrue(s.contains("чистый P/L +0.00 G"));
+    }
+
+    @Test public void insightsDoNotTreatMissingOrOutOfRangePricesAsProfit() throws Exception {
+        JSONArray items=new JSONArray()
+            .put(new JSONObject().put("name","Missing").put("price",0).put("buy",10).put("qty",1))
+            .put(new JSONObject().put("name","Huge").put("price",1.0e15).put("buy",10).put("qty",1));
+        String s=So2Agent.insights(items,new JSONArray()).toString();
+        assertTrue(s.contains("не хватает корректной цены"));
+        assertFalse(s.contains("Наибольший текущий убыток"));
+        assertFalse(s.contains("сейчас в плюсе"));
+    }
+
 }
