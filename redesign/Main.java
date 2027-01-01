@@ -268,32 +268,65 @@ public class Main extends Activity {
         toast("Расчёт обновлён");
     }
     private void showAnalysisResult(){
-        double price=lastPrice,buy=num(buyField),qty=Math.max(0,num(qtyField)),fee=Math.max(0,Math.min(99.99,num(feeField)));
+        double price=lastPrice;
+        double buy=num(buyField);
+        double qty=Math.max(1,num(qtyField));
+        double fee=Math.max(0,Math.min(99.99,num(feeField)));
         double net=MarketMath.netPrice(price,fee);
-        double pnl=MarketMath.totalPnl(net,buy,qty), pct=MarketMath.percentChange(net,buy);
-        LinearLayout result=column(); result.setBackground(bg(0xFF101D2D,0xFF28506A,18)); pad(result,16,15,16,15);
-        result.addView(text("РЕЗУЛЬТАТ РАСЧЁТА",10,CYAN,true)); gap(result,10);
-        result.addView(text(lastSkin,19,WHITE,true)); gap(result,8);
-        result.addView(text("Цена продажи (среднее рынка): "+fmt(price),13,MUTED,false)); gap(result,5);
-        if(lastMarketOfferCount>0 && Math.abs(price-lastMarketAverage)<0.005){
-            result.addView(text("Среднее по "+lastMarketOfferCount+" самым дешёвым предложениям",11,CYAN,false)); gap(result,4);
-            result.addView(text("Самое дешёвое предложение: "+fmt(lastMarketLowest),12,MUTED,false)); gap(result,4);
-            double quickNet=MarketMath.netPrice(lastMarketLowest,fee);
-            result.addView(text("Быстрая продажа по минимуму после комиссии: "+fmt(quickNet)
-                +(buy>0?" · P/L "+fmt(quickNet-buy):""),12,MUTED,false)); gap(result,5);
+        double pnl=MarketMath.totalPnl(net,buy,qty);
+        double pct=MarketMath.percentChange(net,buy);
+        boolean hasOffers=lastMarketOfferCount>0 && Math.abs(price-lastMarketAverage)<0.005;
+        double quickNet=hasOffers?MarketMath.netPrice(lastMarketLowest,fee):0;
+        double quickPnl=buy>0?quickNet-buy:0;
+
+        LinearLayout result=column();
+        result.setBackground(bg(0xFF101D2D,0xFF28506A,20));
+        pad(result,18,18,18,18);
+        result.addView(text("ИТОГ ПО РЫНКУ",12,CYAN,true)); gap(result,6);
+        result.addView(text(lastSkin,20,WHITE,true)); gap(result,14);
+
+        LinearLayout average=column();
+        average.setBackground(bg(0xFF17283A,0xFF315D78,16));
+        pad(average,16,13,16,13);
+        average.addView(text("СРЕДНЯЯ ЦЕНА · "+(hasOffers?lastMarketOfferCount+" предложения":"введённая цена"),11,MUTED,true));
+        gap(5);
+        average.addView(text(fmt(price)+" G",29,WHITE,true));
+        gap(3);
+        average.addView(text("После комиссии "+fmt(fee)+"%: "+fmt(net)+" G",14,CYAN,true));
+        result.addView(average,lp(-1,-2)); gap(result,10);
+
+        if(buy>0){
+            LinearLayout profit=column();
+            profit.setBackground(bg(pnl>=0?0xFF12352F:0xFF3A202A,pnl>=0?0xFF2C8C70:0xFF9B4657,16));
+            pad(profit,16,13,16,13);
+            profit.addView(text("ТВОЙ РЕЗУЛЬТАТ · ПО СРЕДНЕМУ РЫНКУ",11,MUTED,true)); gap(4);
+            profit.addView(text((pnl>=0?"+":"")+fmt(pnl)+" G",27,pnl>=0?GREEN:RED,true)); gap(3);
+            profit.addView(text("При покупке за "+fmt(buy)+" G · "+fmt(qty)+" шт. · "+(pct>=0?"+":"")+fmtPct(pct),13,WHITE,true));
+            result.addView(profit,lp(-1,-2)); gap(result,10);
+        }else{
+            result.addView(text("Укажи цену покупки — покажу ожидаемую прибыль.",13,MUTED,false)); gap(result,10);
         }
-        result.addView(text("Комиссия ("+fmt(fee)+"%): −"+fmt(price-net),13,MUTED,false)); gap(result,5);
-        result.addView(text("На руки после комиссии: "+fmt(net),15,CYAN,true)); gap(result,8);
-        result.addView(text("Доходность: "+(buy>0?fmtPct(pct):"укажи цену покупки"),16,pct>=0?GREEN:RED,true)); gap(result,5);
-        result.addView(text("Чистый P/L · "+fmt(qty)+" шт.: "+(buy>0?fmt(pnl):"—"),15,pnl>=0?GREEN:RED,true)); gap(result,12);
-        if(buy>0)result.addView(text("Расчёт учитывает комиссию при продаже и сравнивает чистую выручку с ценой покупки.",10,MUTED,false));
-        gap(result,8);
+
+        if(hasOffers){
+            LinearLayout quick=column();
+            quick.setBackground(bg(PANEL,0xFF35445B,16));
+            pad(quick,15,12,15,12);
+            quick.addView(text("БЫСТРАЯ ПРОДАЖА",11,MUTED,true)); gap(4);
+            quick.addView(text("По самой низкой цене: "+fmt(lastMarketLowest)+" G",15,WHITE,true)); gap(3);
+            quick.addView(text("После комиссии: "+fmt(quickNet)+" G",14,CYAN,true)); gap(3);
+            if(buy>0)quick.addView(text("Прибыль: "+(quickPnl>=0?"+":"")+fmt(quickPnl)+" G за штуку",13,quickPnl>=0?GREEN:RED,true));
+            result.addView(quick,lp(-1,-2)); gap(result,8);
+            result.addView(text("Средняя цена — ориентир. Быстрая продажа по минимуму не гарантирована.",11,MUTED,false)); gap(result,12);
+        }else{
+            result.addView(text("Добавь скриншот рынка, чтобы увидеть среднюю цену и сценарий быстрой продажи.",12,MUTED,false)); gap(result,12);
+        }
         button(result,"ДОБАВИТЬ В ИЗБРАННОЕ",PURPLE,()->saveWatch(lastSkin,lastPrice));
         button(result,"ДОБАВИТЬ В ПОРТФЕЛЬ",CYAN,()->savePortfolio(lastSkin,lastPrice,buy,qty,num(targetField)));
         body.addView(result,lp(-1,-2)); gap(body,12);
+
         if(lastOcrPrices!=null && lastOcrPrices.length>1){
             LinearLayout ocr=column(); ocr.setBackground(bg(PANEL,0xFF25334B,18)); pad(ocr,15,14,15,14);
-            ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(ocr,8);
+            ocr.addView(text("РАСПОЗНАННЫЙ ГРАФИК",10,CYAN,true)); gap(8);
             ChartView cv=new ChartView(this); cv.set(lastOcrPrices,CYAN); ocr.addView(cv,lp(-1,150));
             ocr.addView(text(Verdict.of(lastOcrPrices).why,11,MUTED,false));
             body.addView(ocr,lp(-1,-2)); gap(body,12);
@@ -305,6 +338,7 @@ public class Main extends Activity {
         else { Chart v=new Chart(this,h); history.addView(v,lp(-1,150)); }
         body.addView(history,lp(-1,-2));
     }
+
     private void portfolio(){
         heading("MY ASSETS  /  03","Портфель","Локальный учёт покупок и оценка по последней введённой цене.");
         JSONArray a=readArray("portfolio"); double total=0,cost=0;
